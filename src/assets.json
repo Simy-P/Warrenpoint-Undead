@@ -1,0 +1,117 @@
+{
+ "parts_root": "src/page.html",
+ "assets": [
+  {
+   "file": "assets/fonts/creepster.woff2",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/fonts/special-elite.woff2",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/data/city-buildings.b64",
+   "enc": "text"
+  },
+  {
+   "file": "assets/data/city-terrain.b64",
+   "enc": "text"
+  },
+  {
+   "file": "assets/data/coast-terrain.b64",
+   "enc": "text"
+  },
+  {
+   "file": "assets/audio/cry.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/gizmo.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/boom.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/rotor-rumble.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/horde-wave.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/coast-theme.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/fx.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/radio.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/panel.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/prep.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/jars.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/brick.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/menu.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/logo.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/cone.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/board.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/bottles.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/chalk.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/light.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/port.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/portrait.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/rug.jpg",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/images/waiter.jpg",
+   "enc": "base64"
+  }
+ ]
+}

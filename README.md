@@ -1,38 +1,44 @@
-# Warrenpoint of No Return
+# Warrenpoint of No Return · Arcade Co-op
 
-*Come for the views, Run for your life!* A SimyP Productions zombie survival game set on the streets of Warrenpoint, playable on desktop, touch screens and in VR (WebXR, e.g. Meta Quest).
+*Come for the views, Run for your life!* A SimyP Productions zombie survival game set on the real streets of Warrenpoint, Co. Down. Play it on desktop, phone or tablet, or in VR on a Meta Quest or other WebXR headset.
 
-**Play:** serve this folder over http(s) and open `index.html`. With GitHub Pages turned on for this repo (Settings → Pages → deploy from `main`, root), the game runs at the Pages address, and VR works there because it's HTTPS.
+They pulled something out of the lough this afternoon. Now the dead are walking up Church Street. Pick a route, keep your laser cool and get to the helicopter.
 
-```
-Notes
-- It must be served over http(s); double-clicking index.html from your
-  disk won't work because browsers block module scripts on file://.
-  To test locally:  python3 -m http.server  then open http://localhost:8000
-- VR needs HTTPS (any normal web host or GitHub Pages is fine). Open the
-  page in the Quest browser and press Enter VR.
-- Fonts load from Google Fonts; if they're blocked the game falls back to
-  system fonts and still works.
-- Saved progress (credits, upgrades, best times, options) is stored in the
-  browser on each device, per web address.
-```
+- **Nightfall:** six story chapters, or the original escapes
+- **Co-op:** 2–4 players online, through the public lobby or a private squad code (Hunt mode lets the first guest play a monster)
+- **Buildings you can enter:** 15 marked ones, and the zombies can follow you inside
+- **The Cure, barricades (Q) and shock traps (F)**, plus revives in co-op, the lab's upgrades, the helicopter bonus round, Mr Toasty and a Christmas mode
 
-## Layout
+**Play:** open `index.html` from any web server; it holds the whole game in one file. With GitHub Pages on (Settings → Pages → Deploy from a branch → `main`, root), it runs at <https://simy-p.github.io/Warrenpoint-Undead/>. VR needs HTTPS, which Pages provides.
+
+Online play connects through public MQTT relays (`broker.emqx.io`, `broker.hivemq.com`). The live score board is optional, and its scores are unverified.
+
+## What's in the repo
 
 | Path | What it is |
 |---|---|
-| `index.html` | The complete built game |
-| `lib/three.module.js` | three.js r160, bundled so nothing loads from a CDN |
-| `sounds/` | Sample voices, Mr Toasty's theme and *Rotor Rumble*, the bonus-round song (the game synthesises its audio live; these are reference copies) |
-| `src/game.js`, `src/shell.html` | Game source and page/UI shell |
-| `src/data.json` | Map data: buildings, terrain, streets |
-| `src/port/` | Landmark and shopfront modules (already merged into `game.js`) |
-| `src/music/` | *Rotor Rumble* composer script and MIDI |
+| `index.html` | The complete game, ready to play |
+| `src/page.html` | The page: HUD, menus, title screen and credits |
+| `src/style.css` | Main styles |
+| `src/boot.js` | WebGL check at start-up |
+| `src/game.js` | The game itself |
+| `src/vendor/three-r160.js` | three.js r160 (MIT licence), bundled |
+| `assets/audio/` | Music and sound: *Rotor Rumble*, the coast theme, the horde wave, radio, FX |
+| `assets/images/` | Pictures used inside the buildings (menus, boards, posters) |
+| `assets/fonts/` | Creepster and Special Elite (SIL Open Font Licence) |
+| `assets/data/` | Map data: buildings and terrain |
+| `src/assets.json` | Which asset goes where in the page |
 
-## Rebuilding
+## Building
+
+`index.html` is put together from `src/` and `assets/`:
 
 ```sh
-mkdir -p build && python3 src/build.py
-# then point index.html at the local engine:
-{ echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'; sed 's#https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js#./lib/three.module.js#g' build/warrenpoint-undead.html; echo '</html>'; } > index.html
+python3 build.py            # writes index.html
 ```
+
+Edit the files in `src/` or swap an asset (same name), then rebuild. `tools/split.py` does the reverse: it takes a one-file build and splits it back into `src/` and `assets/`.
+
+The previous version (the first *Warrenpoint of No Return*, with its separate three.js and sound files) is in the git history.
+
+© SimyP Productions
