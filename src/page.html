@@ -7,7 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
 <style>@@PART[src/style.css]@@</style>
 <canvas id="view"></canvas>
-<div id="hud" hidden>
+<style>
+ #dash{position:fixed;z-index:87;bottom:calc(56px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+ #dash[hidden],#dash button[hidden]{display:none}
+ #dash button,.fmInput{background:#081a21ed;color:#bcffee;border:1px solid #78bfb3;border-radius:7px;font:700 13px system-ui;padding:10px;white-space:nowrap;touch-action:manipulation}
+ #dash #enterCar{color:#ffe497;border-color:#deae52}
+ .fmInput{width:95%;margin:4px auto}
+ @media(pointer:coarse),(max-width:800px){#dash{bottom:calc(57px + env(safe-area-inset-bottom));flex-direction:column;align-items:center}#dash button{font-size:11px;padding:8px}}
+ </style><div id="dash" hidden><button id="enterCar">Drive</button><button id="fmDial">Radio</button></div>
+ <div id="hud" hidden>
   <div id="hudTL"><div class="lbl"><span>Health</span><span id="hpN">100</span></div><div class="bar" id="hpBar"><i></i></div>
     <div class="lbl"><span id="heatL">Laser heat</span><span id="heatN">0%</span></div><div class="bar" id="heatBar"><i style="width:0"></i></div></div>
   <div id="obj"></div>
@@ -135,7 +143,7 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 <div class="row"><button id="squadHost">Host co-op</button><button id="huntHost">Host Hunt</button><input id="squadKey" placeholder="Private code" aria-label="Squad code" autocomplete="off"><button id="squadJoin">Join</button><button id="squadExit">Leave</button></div><p id="squadStatus"></p></section>
 <h2>Graphics</h2><div class="row" id="gfx"></div>
 <h2>Nightfall</h2><p class="help">Follow the six chapters or choose an original escape. Walk straight into the 15 marked buildings. Enemies can follow you inside. In The Cure, walk to counters to collect parts, then stand beside the machine in the Square. Tap BUILD once per part or press E four times. Aim at the glowing core and hold FIRE to charge. Q places a barricade, F sets a shock trap. Cross beams in co-op. Get close to a fallen teammate to revive them.</p>
-<details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><div class="row" id="radioOpt"></div></details>
+<details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><p class="help">V to drive or exit. Y cycles local FM, Crypt FM, Noel FM and an optional authorised live feed. Paste direct HTTPS audio streams below, then tune in during play.</p><input class="fmInput" id="cryptUrl" type="url" placeholder="Halloween live stream URL"><input class="fmInput" id="noelUrl" type="url" placeholder="Christmas live stream URL"><div class="row" id="radioOpt" ></div></details>
 <style>
  #title .wrap{border:1px solid #496161;background:linear-gradient(145deg,#13232aed,#0c1019f7 48%);box-shadow:0 25px 100px #000b}
  #title .mis[aria-pressed=true]{background:#143a3a;border-color:#76f6d2;box-shadow:inset 4px 0 #7fffd7}

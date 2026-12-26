@@ -8,6 +8,7 @@ They pulled something out of the lough this afternoon. Now the dead are walking 
 - **Co-op:** 2–4 players online, through the public lobby or a private squad code (Hunt mode lets the first guest play a monster)
 - **Buildings you can enter:** 15 marked ones, and the zombies can follow you inside
 - **The regulars:** groups of locals at their tables, chatting away until you interrupt them, and a live band playing a gig at the Municipal Park bandstand
+- **Driving:** press V to get in a car (W/S drive, A/D steer, Space brake, V to get out), with a car radio: Y flicks between local FM, Crypt FM and Noel FM, or a live HTTPS stream you paste in
 - **The Cure, barricades (Q) and shock traps (F)**, plus revives in co-op, the lab's upgrades, the helicopter bonus round, Mr Toasty and a Christmas mode
 
 **Play:** open `index.html` from any web server; it holds the whole game in one file. With GitHub Pages on (Settings → Pages → Deploy from a branch → `main`, root), it runs at <https://simy-p.github.io/Warrenpoint-Undead/>. VR needs HTTPS, which Pages provides.
