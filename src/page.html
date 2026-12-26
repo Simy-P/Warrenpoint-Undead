@@ -113,6 +113,12 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 </div></div>
 <div id="networkState" role="status" aria-live="polite"></div></section>
 <style>
+#buildCure{position:fixed;left:50%;transform:translateX(-50%);bottom:clamp(67px,28vh,285px);z-index:48;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box;width:min(192px,56vw);min-height:60px;padding:7px 5px;border:2px solid #fff3bb;border-radius:14px;background:linear-gradient(#ffdf80,#ffa832);color:#171409;text-align:center;box-shadow:0 3px 0 #9c500b,0 5px 16px #000b;font:700 14px/1.2 system-ui}
+#buildCure[hidden]{display:none!important}
+#buildCure strong{display:block;font:900 18px/1.2 system-ui;letter-spacing:.045em}
+#buildCure:active{background:#fff3bd;transform:translate(-50%,2px)}
+#buildCure:disabled{background:#154c50;color:#edfffc;border-color:#76dfcc;box-shadow:0 3px 0 #09373a}
+@media(orientation:portrait){#buildCure{bottom:max(31vh,185px)}}
 #nightTools{position:fixed;left:50%;bottom:3%;transform:translateX(-50%);z-index:29;display:flex;gap:4px;pointer-events:none;align-items:center}
 #nightTools button,#squadBox button,#act{pointer-events:auto;font:700 12px system-ui;letter-spacing:.04em;border:1px solid #64959588;color:#cff9ec;border-radius:6px;padding:10px;background:#09191ef0;touch-action:none}
 #nightTools[hidden],#act[hidden],#news[hidden],#squadBox[hidden]{display:none}
@@ -128,7 +134,7 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 <p class="help">Choose a mission, create a code and share it privately. Everyone with the code can join. In Hunt the first guest controls a monster. The host starts the game.</p>
 <div class="row"><button id="squadHost">Host co-op</button><button id="huntHost">Host Hunt</button><input id="squadKey" placeholder="Private code" aria-label="Squad code" autocomplete="off"><button id="squadJoin">Join</button><button id="squadExit">Leave</button></div><p id="squadStatus"></p></section>
 <h2>Graphics</h2><div class="row" id="gfx"></div>
-<h2>Nightfall</h2><p class="help">Follow the six chapters or choose an original escape. Walk straight into the 15 marked buildings. Enemies can follow you inside. In The Cure, walk to counters to collect parts, then use E or tap Fit in the Square and fire into the core. Hold fire to charge. Q places a barricade, F sets a shock trap. Cross beams in co-op. Get close to a fallen teammate to revive them.</p>
+<h2>Nightfall</h2><p class="help">Follow the six chapters or choose an original escape. Walk straight into the 15 marked buildings. Enemies can follow you inside. In The Cure, walk to counters to collect parts, then stand beside the machine in the Square. Tap BUILD once per part or press E four times. Aim at the glowing core and hold FIRE to charge. Q places a barricade, F sets a shock trap. Cross beams in co-op. Get close to a fallen teammate to revive them.</p>
 <details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><div class="row" id="radioOpt"></div></details>
 <style>
  #title .wrap{border:1px solid #496161;background:linear-gradient(145deg,#13232aed,#0c1019f7 48%);box-shadow:0 25px 100px #000b}
@@ -150,10 +156,11 @@ body.touchui #hudTR{right:100px;line-height:1.2}
   <h2>Weather</h2><div class="row" id="storm"></div>
   <h2>Music</h2><div class="row" id="music"></div>
   <h2 id="labH">The lab</h2><p class="help" style="margin:0 0 8px">Spend the credits you earn on missions on upgrades for the laser and yourself. They stay with you.</p><div class="lab" id="lab"></div>
-  <div class="go"><button class="btn" id="bPlay" disabled>Loading the town…</button><button class="btn alt" id="bWalk" style="background:#1b665f;color:white">Walk Warrenpoint</button><button class="btn alt" id="bVR" hidden>Enter VR</button><button class="btn" id="bCredits2" style="background:#3a2a24;color:#efe6d2">Credits</button><button class="btn alt" id="bBonus" style="background:#ff7a22">🚁 Play the bonus round</button></div>
+  <div class="go"><button class="btn" id="bPlay" disabled>Loading the town…</button><button class="btn alt" id="bWalk" style="background:#1b665f;color:white">Walk Warrenpoint · Live band</button><button class="btn alt" id="bVR" hidden>Enter VR</button><button class="btn" id="bCredits2" style="background:#3a2a24;color:#efe6d2">Credits</button><button class="btn alt" id="bBonus" style="background:#ff7a22">🚁 Play the bonus round</button></div>
   <p class="help" id="help"></p>
 </div></div>
-<div id="news" hidden role="status"></div><button id="act" hidden></button><div id="nightTools" hidden><button id="bWall">Q · Wall</button><button id="bMine">F · Trap</button></div>
+<div id="news" hidden role="status"></div><button id="act" hidden></button>
+<button type="button" id="buildCure" hidden><strong id="buildCount"></strong><span id="buildPart"></span></button><div id="nightTools" hidden><button id="bWall">Q · Wall</button><button id="bMine">F · Trap</button></div>
 <div id="intro" hidden><div id="bulletin" style="position:absolute;bottom:7%;font:600 14px system-ui;letter-spacing:.13em;color:#d9ffff;text-shadow:1px 2px 3px black"></div>
   <div class="pres">SimyP Productions presents</div>
   <h1><span class="w1"><span class="drip">WARRENPOINT<i style="left:8%;animation-delay:.3s"></i><i style="left:31%;animation-delay:2.1s"></i><i style="left:52%;animation-delay:1.2s"></i><i style="left:77%;animation-delay:3.3s"></i><i style="left:93%;animation-delay:.9s"></i></span></span><span class="w2">of No Return</span></h1>

@@ -22,6 +22,22 @@
    "enc": "text"
   },
   {
+   "file": "assets/audio/regulars-banter.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/band-song-1.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/band-song-2.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/park-chorus.mp3",
+   "enc": "base64"
+  },
+  {
    "file": "assets/audio/cry.mp3",
    "enc": "base64"
   },

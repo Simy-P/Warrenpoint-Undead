@@ -7,6 +7,7 @@ They pulled something out of the lough this afternoon. Now the dead are walking 
 - **Nightfall:** six story chapters, or the original escapes
 - **Co-op:** 2–4 players online, through the public lobby or a private squad code (Hunt mode lets the first guest play a monster)
 - **Buildings you can enter:** 15 marked ones, and the zombies can follow you inside
+- **The regulars:** groups of locals at their tables, chatting away until you interrupt them, and a live band playing a gig at the Municipal Park bandstand
 - **The Cure, barricades (Q) and shock traps (F)**, plus revives in co-op, the lab's upgrades, the helicopter bonus round, Mr Toasty and a Christmas mode
 
 **Play:** open `index.html` from any web server; it holds the whole game in one file. With GitHub Pages on (Settings → Pages → Deploy from a branch → `main`, root), it runs at <https://simy-p.github.io/Warrenpoint-Undead/>. VR needs HTTPS, which Pages provides.
@@ -23,7 +24,7 @@ Online play connects through public MQTT relays (`broker.emqx.io`, `broker.hivem
 | `src/boot.js` | WebGL check at start-up |
 | `src/game.js` | The game itself |
 | `src/vendor/three-r160.js` | three.js r160 (MIT licence), bundled |
-| `assets/audio/` | Music and sound: *Rotor Rumble*, the coast theme, the horde wave, radio, FX |
+| `assets/audio/` | Music and sound: *Rotor Rumble*, the coast theme, the horde wave, the band's songs, the park chorus, the regulars' banter, radio, FX |
 | `assets/images/` | Pictures used inside the buildings (menus, boards, posters) |
 | `assets/fonts/` | Creepster and Special Elite (SIL Open Font Licence) |
 | `assets/data/` | Map data: buildings and terrain |
