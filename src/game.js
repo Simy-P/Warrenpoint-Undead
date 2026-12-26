@@ -853,7 +853,7 @@ function exitMotor(force=false){
  }
  if(!out&&!force){car.id=id;motorCells();msg('No room to exit here');return}
  ;[PL.x,PL.z]=out||snapWalk(p.x,p.z);
- PL.pitch=0;car.v=0;silenceEngine();if(car.mode===1)car.mode=0;
+ PL.pitch=0;car.v=0;silenceEngine();if(car.mode===1)car.mode=0;DRIVE.hv=null;DRIVE.boost=0;DRIVE.slide=0;camera.fov=74;camera.updateProjectionMatrix();
  updateFleet(PL.x,PL.z)
 }
 function toggleMotor(){
@@ -866,7 +866,7 @@ function toggleMotor(){
  if(AU.ctx?.createOscillator){
   const c=AU.ctx,o=c.createOscillator(),v=c.createGain();o.type='triangle';o.frequency.value=44;v.gain.value=.065;o.connect(v);v.connect(AU.master);o.start();o.onended=()=>{o.disconnect();v.disconnect()};car.engine={o,v}
  }
- msg(coarse?'Steer with the left stick':'W/S drive · A/D steer · Space brake · V exit',3)
+ msg(coarse?'Steer with the left stick · BRAKE + steer to drift':'W/S drive · A/D steer · Space + steer to drift · V exit',3)
 }
 function carClear(x,z,a){
  const s=Math.sin(a),c=Math.cos(a);
@@ -876,26 +876,72 @@ function carClear(x,z,a){
  }
  return true
 }
+// Arcade handling: punchy acceleration, a higher top speed, steering that tightens at low speed, Space as a handbrake
+// that slides the car into a drift (hold it through a corner and let go for a boost), and bumpers that bounce off walls.
+// Crashing into zombies scores: each one is roadkill, and a streak inside 2.5 s multiplies the combo.
+const DRIVE={top:23,rev:8,boost:0,slide:0,combo:0,comboT:0,hv:null};
+function roadkill(p,dt){
+ if(net.live&&net.guest)return;// the host keeps the horde in co-op
+ const sp=Math.abs(car.v);if(sp<3.2)return;
+ const s=Math.sin(p.ry),c=Math.cos(p.ry),dir=Math.sign(car.v);
+ for(const z of Z){
+  if(z.dead||z.inside)continue;
+  const dx=z.x-p.x,dz=z.z-p.z,along=(dx*s+dz*c)*dir,side=Math.abs(dx*c-dz*s);
+  if(along<-.4||along>2.7||side>1.25)continue;
+  if(z.type==='brute'&&sp<13){car.v*=-.35;SHAKE=.8;tone(90,40,.25,.22,'triangle');z.flash=.3;continue}
+  killZombie(z,false);kills++;
+  DRIVE.combo=DRIVE.comboT>0?DRIVE.combo+1:1;DRIVE.comboT=2.5;
+  for(let k=0;k<Math.min(DRIVE.combo,5);k++)award('roadkill',z.x,z.y+1.4+k*.35,z.z);
+  if(DRIVE.combo>1)msg('ROADKILL ×'+DRIVE.combo+'!',1.1);
+  car.v*=z.type==='brute'?.6:.93;SHAKE=Math.max(SHAKE,.35);tone(160,60,.12,.16,'square');
+  for(let k=0;k<10;k++)PFX.add(z.x,z.y+.8,z.z,s*car.v*.3+(Math.random()-.5)*3,2+Math.random()*3,c*car.v*.3+(Math.random()-.5)*3,k%2?0x9b1010:0xd6ff4a,.15,.9,-9)
+ }
+}
 function driveStep(inp,dt){
  const p=fleet[car.id];if(!p)return;
  if(p.wreck||PL.ride||N.dead||BON.active){exitMotor(true);return}
- const gas=clamp(-inp.mz,-1,1),turn=clamp(inp.mx,-1,1);
- if(Math.abs(gas)>.085)car.v=clamp(car.v+gas*dt*(gas*car.v<0?13:6.2),-5,14);
- else car.v=Math.sign(car.v)*Math.max(0,Math.abs(car.v)-dt*2.8);
- if(keys.Space||inp.run)car.v=Math.sign(car.v)*Math.max(0,Math.abs(car.v)-dt*21);
- const n=Math.ceil(Math.abs(car.v)*dt/.18)||1;
+ const gas=clamp(-inp.mz,-1,1),turn=clamp(inp.mx,-1,1),hand=!!(keys.Space||inp.run);
+ if(DRIVE.hv===null||DRIVE.car!==car.id){DRIVE.hv=p.ry;DRIVE.car=car.id;DRIVE.slide=0;DRIVE.boost=0}
+ const top=DRIVE.top+(DRIVE.boost>0?8:0);
+ if(Math.abs(gas)>.085){
+  const pushing=gas*car.v>=0,sp=Math.abs(car.v);
+  car.v+=gas*dt*(pushing?(sp<8?17:sp<16?11:6):24);
+  car.v=clamp(car.v,-DRIVE.rev,top)
+ }else car.v=Math.sign(car.v)*Math.max(0,Math.abs(car.v)-dt*(3+Math.abs(car.v)*.12));
+ if(car.v>top)car.v=Math.max(top,car.v-dt*12);
+ if(DRIVE.boost>0){DRIVE.boost-=dt;car.v=Math.max(car.v,DRIVE.top+4)}
+ // handbrake drift: with steering it slides, bleeding speed slowly; on its own it stops you
+ const sp=Math.abs(car.v);
+ if(hand&&Math.abs(turn)>.2&&sp>7){DRIVE.slide+=dt;car.v-=Math.sign(car.v)*dt*2.2}
+ else if(hand){car.v=Math.sign(car.v)*Math.max(0,sp-dt*24)}
+ if(!hand||Math.abs(turn)<=.2||sp<=7){if(DRIVE.slide>.7){DRIVE.boost=Math.min(1.4,DRIVE.slide*.9);msg(DRIVE.slide>1.6?'SUPER BOOST!':'BOOST!',.8);tone(300,900,.3,.09,'sawtooth')}DRIVE.slide=0}
+ // steering: sharp at low speed, steadier when quick, extra bite in a drift
+ const steer=2.6*clamp(sp/4,0,1)*(1-.3*clamp(sp/DRIVE.top,0,1))*(DRIVE.slide>0?1.45:1);
+ const n=Math.ceil(sp*dt/.18)||1;
  for(let i=0;i<n;i++){
-  const d=car.v*dt/n,a=p.ry-turn*d/(3.28+Math.abs(car.v)*.42);
-  const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
-  if(!carClear(x,z,a)){
-   if(Math.abs(car.v)>3){SHAKE=.65;tone(95,28,.22,.21,'triangle')}
-   car.v=0;break
+  const h=dt/n;p.ry-=turn*steer*h*Math.sign(car.v||1);
+  // grip: the direction of travel catches up with the nose quickly, slowly in a slide
+  let dd=p.ry-DRIVE.hv;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;DRIVE.hv+=dd*Math.min(1,h*(DRIVE.slide>0?2.6:12));
+  const hv=car.v<0?p.ry:DRIVE.hv,d=car.v*h,x=p.x+Math.sin(hv)*d,z=p.z+Math.cos(hv)*d;
+  if(!carClear(x,z,p.ry)){
+   // bounce off: a bump, a shake and a little rebound instead of a dead stop
+   if(Math.abs(car.v)>3){SHAKE=Math.min(1,.25+Math.abs(car.v)*.04);tone(95,28,.22,.21,'triangle')}
+   car.v*=-.32;DRIVE.slide=0;DRIVE.hv=p.ry;
+   const bx=p.x-Math.sin(hv)*.12,bz=p.z-Math.cos(hv)*.12;if(carClear(bx,bz,p.ry)){p.x=bx;p.z=bz}
+   break
   }
-  p.x=x;p.z=z;p.ry=a
+  p.x=x;p.z=z
  }
+ if(DRIVE.comboT>0)DRIVE.comboT-=dt;
+ roadkill(p,dt);
+ // tyre smoke in a slide, flames from a boost
+ if(DRIVE.slide>0&&Math.random()<.7){const s=Math.sin(p.ry),c=Math.cos(p.ry),col=DRIVE.slide>1.6?0xff9a3a:DRIVE.slide>.7?0x5ac8ff:0xdddddd;for(const w of [-.8,.8])PFX.add(p.x-s*1.6+c*w,p.y+.15,p.z-c*1.6-s*w,(Math.random()-.5),.6+Math.random(),(Math.random()-.5),col,.1,.45,-2)}
+ if(DRIVE.boost>0){const s=Math.sin(p.ry),c=Math.cos(p.ry);PFX.add(p.x-s*2.2,p.y+.45,p.z-c*2.2,-s*4,(Math.random()-.3),-c*4,0xffa020,.18,.25,0)}
  PL.x=p.x;PL.z=p.z;PL.yaw=p.ry+Math.PI;PL.pitch=0;
  carPose(p);updateFleet(p.x,p.z);
- if(car.engine)car.engine.o.frequency.setTargetAtTime(44+Math.abs(car.v)*5,AU.ctx.currentTime,.08)
+ // the camera widens with speed
+ const fov=74+Math.abs(car.v)*.55+(DRIVE.boost>0?7:0);if(Math.abs(camera.fov-fov)>.3){camera.fov+=(fov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
+ if(car.engine)car.engine.o.frequency.setTargetAtTime(44+Math.abs(car.v)*5+(DRIVE.boost>0?25:0),AU.ctx.currentTime,.08)
 }
 function chaseCam(p){
  const s=Math.sin(p.ry),c=Math.cos(p.ry);
@@ -906,21 +952,35 @@ function chaseCam(p){
  rig.updateMatrixWorld(true)
 }
 function stopStream(){if(car.live){car.live.pause();car.live.removeAttribute('src');car.live.load();car.live=null;musicSetVol()}}
+// Real internet radio. SomaFM (somafm.com) is listener-supported and ad-free; its Christmas channels run in the holiday season,
+// Doomed and Dark Zone all year. Christmas mode picks the Christmas set, otherwise the Halloween one. A station that is off air is skipped.
+const SOMA={xmas:[['Christmas Lounge','christmas'],['Xmas in Frisko','xmasinfrisko'],['Christmas Rocks!','xmasrocks'],["Jolly Ol' Soul",'jollysoul'],['Department Store Christmas','deptstore']],
+ spooky:[['Doomed','doomed'],['Dark Zone','darkzone'],['Metal Detector','metal']]};
+function stations(){
+ const L=(festive?SOMA.xmas:SOMA.spooky).map(([n,id])=>({name:n,src:'SomaFM',urls:[2,4,1].map(k=>`https://ice${k}.somafm.com/${id}-128-mp3`)}));
+ const u=$(festive?'noelUrl':'cryptUrl').value?.trim?.();if(u&&/^https:\/\//i.test(u))L.push({name:'Your stream',src:'',urls:[u]});
+ return L
+}
+function playStation(i,tries=0){
+ const L=stations();if(!L.length||tries>=L.length){car.mode=1;msg('Internet radio unavailable · Point FM',1.8);return}
+ i=i%L.length;const s=L[i];car.mode=2+i;car.station=s;car.liveSeason=festive;
+ let h=0;const a=car.live=new Audio();a.volume=.7;a.preload='none';
+ const next=()=>{if(car.live!==a)return;if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(next);return}
+  stopStream();msg(s.name+' is off air · next station',1.4);playStation(i+1,tries+1)};
+ a.onerror=next;a.src=s.urls[0];a.play().catch(next);
+ msg((s.src?s.src+' · ':'')+s.name,1.6)
+}
 function tune(){
  if(state!=='play')return;
  stopStream();stopGig();audioInit();
- car.mode=(car.mode+1)%5;
- if(car.mode===4){
-  const url=$(festive?'noelUrl':'cryptUrl').value?.trim?.();
-  if(!url||!/^https:\/\//i.test(url)){car.mode=0;msg('Bandstand audio only',1.3);return}
-  car.liveSeason=festive;const a=car.live=new Audio();a.volume=.7;
-  const fail=()=>{if(car.live===a){stopStream();car.mode=1;msg('Stream unavailable · local FM')}}
-  a.onerror=fail;a.src=url;a.play().catch(fail)
- }
+ const n=stations().length,m=car.mode+1;
+ if(m===1){car.mode=1;return}
+ if(m>=2&&m<2+n){playStation(m-2);return}
+ car.mode=0;car.station=null
 }
 function fmTick(dt){
  if(car.live&&car.liveSeason!==festive){stopStream();car.mode=1}
- const k=car.mode===2?0:car.mode===3?1:+festive;
+ const k=+festive;
  const active=state==='play'&&!CURE.wave&&!N.dead;
  const d=car.mode?0:Math.hypot(PL.x-RLM.bandstand[0],PL.z-RLM.bandstand[1]);
  const audible=active&&(car.mode||(!gig.angry&&d<38))&&OPT.music!==false;
@@ -958,8 +1018,8 @@ function dashTick(dt){
  $('dash').hidden=!playing||!!CURE.wave||!!PL.ride||!!N.dead;
  $('enterCar').hidden=!drive&&nearestMotor()<0;
  $('enterCar').textContent=drive?(Math.abs(car.v)>1.5?'Brake':'Exit')+' · '+Math.round(Math.abs(car.v)*2.237)+' mph':coarse?'Drive':'V · Drive';
- const k=car.mode===2?0:car.mode===3?1:+festive;
- $('fmDial').textContent=(coarse?'':'Y · ')+(car.mode===4?'LIVE':!car.mode?'Radio':(car.mode===1?'Auto · ':'')+(k?'Noel FM':'Crypt FM'));
+ const k=+festive;
+ $('fmDial').textContent=(coarse?'':'Y · ')+(car.mode>=2&&car.station?'LIVE · '+car.station.name:!car.mode?'Radio':(k?'Noel FM':'Crypt FM'));
  const v=gig.feed;
  if(v&&AU.ctx&&Number.isFinite(v.began)){
   const t=(AU.ctx.currentTime-v.began)%108;
@@ -3951,7 +4011,7 @@ function smokeStep(dt){
 
 // Compact, sequenced event history survives packet loss and short-lived enemies.
 const ARCADE={total:0,serial:0,seen:0,history:[],labels:[],maps:new Map(),voice:null,nextCry:0};
-const REWARD={crawler:3,drowned:4,screamer:5,walker:2,runner:2,imp:2,brute:2,ghost:5,toasty:500,shot:3,rescue:200,extract:120,cry:0};
+const REWARD={roadkill:4,crawler:3,drowned:4,screamer:5,walker:2,runner:2,imp:2,brute:2,ghost:5,toasty:500,shot:3,rescue:200,extract:120,cry:0};
 const cry64='@@ASSET[9]@@';
 function primeCry(ctx){
  ctx.decodeAudioData(Uint8Array.from(atob('@@ASSET[10]@@'),c=>c.charCodeAt(0)).buffer,b=>ARCADE.gizmo=b,()=>{});
