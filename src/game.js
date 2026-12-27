@@ -973,7 +973,6 @@ function stopStream(){if(car.live){clearTimeout(car.live._t);car.live.onerror=nu
 // It tunes in when you get in; Y moves to the next station, and after the last one turns it off. A station that
 // won't start within 7 seconds is skipped. Your own HTTPS stream (pasted in the menu) joins the end of the list.
 const XMAS_RADIO=[
- {name:'90s90s Christmas',urls:['https://streams.90s90s.de/christmas/mp3-192/streams.90s90s.de/']},
  {name:'SomaFM Christmas Lounge',urls:['https://ice1.somafm.com/christmas-128-mp3','https://ice2.somafm.com/christmas-128-mp3']},
  {name:'SomaFM Xmas in Frisko',urls:['https://ice1.somafm.com/xmasinfrisko-128-mp3','https://ice2.somafm.com/xmasinfrisko-128-mp3']},
  {name:'BOB! Christmas Rock',urls:['https://streams.radiobob.de/bob-christmas/mp3-128/streams.radiobob.de/']},
@@ -1003,14 +1002,14 @@ function stations(){
 function playStation(i,tries=0){
  const L=stations();if(tries>=L.length){stopStream();car.mode=1;car.liveSeason=festive;car.station=null;msg('No signal · local FM',1.6);return}
  i=((i%L.length)+L.length)%L.length;const s=L[i];stopGig();stopStream();car.mode=2+i;car.station=s;car.lastStation=i;car.liveSeason=festive;
- let h=0;const a=car.live=new Audio();a.volume=.7;a.preload='none';
+ let h=0;const a=car.live=new Audio();a.volume=car.autoRoom?0:.7;a.preload='none';
  const skip=()=>{if(car.live!==a)return;clearTimeout(a._t);if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(()=>{});a._t=setTimeout(skip,7000);return}
   msg(s.name+': no signal · next station',1.3);playStation(i+1,tries+1)};
  a.onerror=skip;a.onplaying=()=>{a._resume=false;clearTimeout(a._t)};a.src=s.urls[0];a.play().catch(()=>{});a._t=setTimeout(skip,7000);
  msg('📻 '+s.name,1.8)
 }
 function tune(){
- if(state!=='play')return;
+ if(state!=='play')return;car.autoRoom=false;
  stopGig();audioInit();
  const n=stations().length,next=car.mode>=2?car.mode-1:0;
  if(car.mode>=2&&next>=n){stopStream();car.mode=0;car.station=null;msg('Radio off',1);return}
@@ -1021,11 +1020,14 @@ function fmTick(dt){
  if(state==='play'){
   const room=car.id<0&&!PL.ride&&!CURE.wave&&!N.dead&&OPT.music!==false
    ?(N.inside||roomAt(PL.x,PL.z)||(dinerRoof(PL.x,PL.z)?'friar':null)):null;
+  // Indoors the radio is quiet background music. It keeps playing as you come and go, fading in when you step
+  // inside and out when you leave, so doorways never restart it. After a minute outdoors it stops.
+  if(car.id>=0)car.autoRoom=false;
   if(room!==car.room){
-   if(!room&&car.autoRoom){stopStream();stopGig();car.mode=0;car.station=null;car.autoRoom=false}
    car.room=room;
-   if(room&&!car.mode){car.autoRoom=true;playStation(car.liveSeason===festive?car.lastStation||0:0)}
+   if(room&&!car.mode){car.autoRoom=true;car.ambOut=0;playStation(car.liveSeason===festive?car.lastStation||0:0)}
   }
+  if(car.autoRoom){car.ambOut=room?0:(car.ambOut||0)+dt;if(car.ambOut>60){stopStream();stopGig();car.mode=0;car.station=null;car.autoRoom=false}}
   if(car.mode&&car.liveSeason!==festive&&OPT.music!==false)playStation(0)
  }
  const k=+festive;
@@ -1033,13 +1035,16 @@ function fmTick(dt){
  const d=car.mode?0:Math.hypot(PL.x-RLM.bandstand[0],PL.z-RLM.bandstand[1]);
  const audible=active&&(car.mode||(!gig.angry&&d<38))&&OPT.music!==false;
  if(car.live){
-  const vol=wave.active?.18:N.news>0?.24:.7;
-  if(Math.abs(car.live.volume-vol)>.01)car.live.volume=vol;
-  if(!audible&&!car.live.paused)car.live.pause();
+  const amb=car.autoRoom,inside=amb&&car.room;
+  const vol=amb?(inside?(wave.active?.06:N.news>0?.08:.22):0):wave.active?.18:N.news>0?.24:.7;
+  const now=performance.now(),rdt=Math.min(.25,(now-(car.fadeAt||now))/1000);car.fadeAt=now;
+  const cv=car.live.volume;if(Math.abs(cv-vol)>.003)car.live.volume=clamp(cv+Math.sign(vol-cv)*Math.min(Math.abs(vol-cv),rdt*(vol>cv?.09:.12)),0,1);
+  if((!audible||amb&&!inside&&car.live.volume<.005&&car.ambOut>3)&&!car.live.paused)car.live.pause();
+  if(amb&&!inside&&car.live.paused){if(MU.bus)MU.bus.gain.setTargetAtTime(OPT.music===false?0:.55,AU.ctx.currentTime,.3);return}
   if(audible&&car.live.paused&&!car.live._resume){
    const a=car.live;a._resume=true;a.play().then(()=>a._resume=false).catch(()=>{if(car.live===a&&state==='play')a.onerror?.()})
   }
-  if(MU.bus)MU.bus.gain.setTargetAtTime(audible?(wave.active?.69:.015):OPT.music===false?0:.55,AU.ctx.currentTime,.12);
+  if(MU.bus)MU.bus.gain.setTargetAtTime(audible?(wave.active?.69:amb?(inside?.2:.55):.015):OPT.music===false?0:.55,AU.ctx.currentTime,amb?.4:.12);
   return
  }
  if(!audible||gig.feed?.k!==k)stopGig();
