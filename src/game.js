@@ -891,7 +891,7 @@ function roadkill(p,dt){
   if(z.type==='brute'&&sp<13){car.v*=-.35;SHAKE=.8;tone(90,40,.25,.22,'triangle');z.flash=.3;continue}
   killZombie(z,false);kills++;
   DRIVE.combo=DRIVE.comboT>0?DRIVE.combo+1:1;DRIVE.comboT=2.5;
-  for(let k=0;k<Math.min(DRIVE.combo,5);k++)award('roadkill',z.x,z.y+1.4+k*.35,z.z);
+  award('roadkill',z.x,z.y+1.4,z.z);
   if(DRIVE.combo>1)msg('ROADKILL ×'+DRIVE.combo+'!',1.1);
   car.v*=z.type==='brute'?.6:.93;SHAKE=Math.max(SHAKE,.35);tone(160,60,.12,.16,'square');
   for(let k=0;k<10;k++)PFX.add(z.x,z.y+.8,z.z,s*car.v*.3+(Math.random()-.5)*3,2+Math.random()*3,c*car.v*.3+(Math.random()-.5)*3,k%2?0x9b1010:0xd6ff4a,.15,.9,-9)
@@ -962,14 +962,30 @@ const XMAS_RADIO=[
  {name:'BOB! Christmas Rock',urls:['https://streams.radiobob.de/bob-christmas/mp3-128/streams.radiobob.de/']},
  {name:'Christmas FM Classic',urls:['https://christmasfm.cdnstream1.com/2550_128.mp3']},
  {name:'181.FM Christmas Blender',urls:['https://listen.181fm.com/181-xblender_128k.mp3']}];
+// Without Christmas mode the radio turns ghoulish: SomaFM's Doomed ("where every day is Halloween") and Dark Zone,
+// plus live Halloween stations found in the public Radio Browser directory while you play.
+const GHOUL_RADIO=[
+ {name:'SomaFM Doomed',urls:['https://ice1.somafm.com/doomed-128-mp3','https://ice2.somafm.com/doomed-128-mp3']},
+ {name:'SomaFM Dark Zone',urls:['https://ice1.somafm.com/darkzone-128-mp3','https://ice2.somafm.com/darkzone-128-mp3']}];
+const GHOUL_FOUND=[];let ghoulLooked=false;
+async function findGhoulStations(){
+ if(ghoulLooked)return;ghoulLooked=true;
+ for(const host of ['de1','nl1','at1']){
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
+   const list=await (await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=halloween&hidebroken=true&order=votes&reverse=true&limit=30`,{signal:ctl.signal})).json();
+   for(const s of list){const u=s.url_resolved||s.url;if(!u||!/^https:\/\//i.test(u)||/talk|news|kids/i.test(s.tags+s.name))continue;if(GHOUL_FOUND.some(q=>q.urls[0]===u))continue;
+    GHOUL_FOUND.push({name:(s.name||'Halloween radio').trim().slice(0,32),urls:[u]});if(GHOUL_FOUND.length>=4)break}
+   return}catch(e){}}
+}
 function stations(){
- const L=XMAS_RADIO.slice();
+ if(!festive)findGhoulStations();
+ const L=(festive?XMAS_RADIO:GHOUL_RADIO.concat(GHOUL_FOUND)).slice();
  for(const id of ['noelUrl','cryptUrl']){const u=$(id)?.value?.trim?.();if(u&&/^https:\/\//i.test(u)&&!L.some(s=>s.urls[0]===u))L.push({name:'Your stream',urls:[u]})}
  return L
 }
 function playStation(i,tries=0){
  const L=stations();if(tries>=L.length){stopStream();car.mode=0;car.station=null;msg('No radio signal here',1.6);return}
- i=((i%L.length)+L.length)%L.length;const s=L[i];stopStream();car.mode=2+i;car.station=s;car.lastStation=i;
+ i=((i%L.length)+L.length)%L.length;const s=L[i];stopStream();car.mode=2+i;car.station=s;car.lastStation=i;car.liveSeason=festive;
  let h=0;const a=car.live=new Audio();a.volume=.7;a.preload='none';
  const skip=()=>{if(car.live!==a)return;clearTimeout(a._t);if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(()=>{});a._t=setTimeout(skip,7000);return}
   msg(s.name+': no signal · next station',1.3);playStation(i+1,tries+1)};
@@ -984,6 +1000,7 @@ function tune(){
  playStation(next)
 }
 function fmTick(dt){
+ if(car.live&&car.liveSeason!==festive&&car.id>=0){car.lastStation=0;playStation(0)}
  const k=+festive;
  const active=state==='play'&&!CURE.wave&&!N.dead;
  const d=car.mode?0:Math.hypot(PL.x-RLM.bandstand[0],PL.z-RLM.bandstand[1]);
@@ -4015,7 +4032,7 @@ function smokeStep(dt){
 
 // Compact, sequenced event history survives packet loss and short-lived enemies.
 const ARCADE={total:0,serial:0,seen:0,history:[],labels:[],maps:new Map(),voice:null,nextCry:0};
-const REWARD={roadkill:4,crawler:3,drowned:4,screamer:5,walker:2,runner:2,imp:2,brute:2,ghost:5,toasty:500,shot:3,rescue:200,extract:120,cry:0};
+const REWARD={roadkill:1,crawler:8,drowned:10,screamer:13,walker:5,runner:5,imp:5,brute:5,ghost:13,toasty:1250,shot:8,rescue:500,extract:300,cry:0};
 const cry64='@@ASSET[9]@@';
 function primeCry(ctx){
  ctx.decodeAudioData(Uint8Array.from(atob('@@ASSET[10]@@'),c=>c.charCodeAt(0)).buffer,b=>ARCADE.gizmo=b,()=>{});
@@ -4026,7 +4043,7 @@ function primeCry(ctx){
 }
 function clearArcade(){
  const a=ARCADE;
- a.alt=false;a.base=0;a.paid=false;a.rate=(DIFF.lv?(.7+.15*(DIFF.lv-1)):({easy:.7,normal:1,hard:1.5}[dkey]||1))*(OPT.tod==='night'?1.4:1);a.total=a.serial=a.seen=a.nextCry=0;a.history.length=0;
+ a.alt=false;a.base=0;a.paid=false;a.rate=(DIFF.lv?(1+.15*(DIFF.lv-1)):({easy:1,normal:1,hard:1.5}[dkey]||1))*(OPT.tod==='night'?1.4:1);a.total=a.serial=a.seen=a.nextCry=0;a.history.length=0;
  for(const o of a.labels){scene.remove(o);o.material.dispose()}
  a.labels.length=0;$('arcadeTotal').textContent='0 CR'
 }
@@ -6585,7 +6602,13 @@ function bonusUpdate(dt){if(!BON.active)return;BON.t+=dt;
   if(BON.phase==='run'){const ni=navIdx(NPC.x,NPC.z);let tx=BON.E[0]-NPC.x,tz=BON.E[1]-NPC.z;
     if(ni>=0&&BON.D[ni]>1){let best=BON.D[ni],bi=-1;const ix=ni%NW;for(const [o,a,b] of DIRS8){const nn=ni+o;if(nn<0||nn>=NAV.length)continue;if(Math.abs((nn%NW)-ix)>1)continue;if(a&&(NAV[ni+a]||NAV[ni+b]))continue;const v=BON.D[nn];if(v>=0&&v<best){best=v;bi=nn;}}
       if(bi>=0){tx=AREA.x0+(bi%NW+.5)*NC-NPC.x;tz=AREA.z0+((bi/NW|0)+.5)*NC-NPC.z;}}
+    {const way=playDetour(NPC,{x:BON.E[0],z:BON.E[1]});if(way)[tx,tz]=way;}
     const l=Math.hypot(tx,tz)||1;const sp=NPC.grab>0?.9:4.4;const [nx,nz]=slide(NPC.x,NPC.z,tx/l*sp*dt,tz/l*sp*dt,.28);NPC.x=nx;NPC.z=nz;
+    // caught on the swings or a chute? after a moment, step on to the next clear spot further along the route
+    if(NPC.grab<=0){NPC.stT=(NPC.stT||0)+dt;if(NPC.stT>1.4){if(Math.hypot(NPC.x-(NPC.sx??1e9),NPC.z-(NPC.sz??1e9))<.7){let c=navIdx(NPC.x,NPC.z);
+       for(let k=0;k<6&&c>=0&&BON.D[c]>1;k++){let best=BON.D[c],bi=-1;const ix=c%NW;for(const [o] of DIRS8){const nn=c+o;if(nn<0||nn>=NAV.length||Math.abs((nn%NW)-ix)>1)continue;const v=BON.D[nn];if(v>=0&&v<best){best=v;bi=nn}}if(bi<0)break;c=bi}
+       if(c>=0){const px=AREA.x0+(c%NW+.5)*NC,pz=AREA.z0+((c/NW|0)+.5)*NC;if(!blockedR(px,pz,.3)){NPC.x=px;NPC.z=pz}}}
+      NPC.stT=0;NPC.sx=NPC.x;NPC.sz=NPC.z}}
     const want=Math.atan2(-tx,-tz);let dh=want-NPC.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));NPC.h+=clamp(dh,-dt*8,dt*8);NPC.ph+=dt*(NPC.grab>0?4:11);NPC.grab=Math.max(0,NPC.grab-dt);
     if(Math.hypot(BON.E[0]-NPC.x,BON.E[1]-NPC.z)<4){BON.phase='over';BON.saved=true;BON.t=0;award('rescue',NPC.x,H(NPC.x,NPC.z)+2,NPC.z);msg('SURVIVOR SAVED!',3);tone(660,990,.3,.1,'triangle');setTimeoutT(()=>tone(990,1320,.4,.1,'triangle'),.35);}
     if(NPC.hp<=0){BON.phase='over';BON.saved=false;BON.t=0;msg("THE SURVIVOR DIDN'T MAKE IT",3);tone(330,110,1.2,.12,'sawtooth');}}
@@ -7110,8 +7133,8 @@ function zombiesUpdate(dt){let near=0;
 function picksUpdate(dt){for(const p of PICKS){if(!p.on)continue;p.box.rotation.y+=dt*2;p.box.position.y=1.1+Math.sin(T*3+p.x)*.12;if(Math.hypot(p.x-PL.x,p.z-PL.z)<1.4||net.live&&!net.guest&&net.remote&&Math.hypot(p.x-net.remote.x,p.z-net.remote.z)<1.4){p.on=false;p.m.visible=false;sfx('pick');msg(PICK_DEF[p.kind].label,2.4);
     if(p.kind==='snack')PL.hp=Math.min(PL.maxhp,PL.hp+40);else if(p.kind==='lens')LZ.dmg*=1.4;else if(p.kind==='fins')LZ.cool*=1.45;else if(p.kind==='ao'){LZ.pierce=Math.max(LZ.pierce,3)+(LZ.pierce>=3?1:0);LZ.assist=.12;}else if(p.kind==='cell'){LZ.heat=0;LZ.over=false;}}}}
 function crowdScale(){return net.live?1:.65}
-function director(dt){advanceWave(dt);if(PL.ride&&!BON.active)return;if(BON.active&&BON.phase!=='run')return;const pr=progress();const cap=Math.round((BON.active?.7:1)*crowdScale()*DIFF.cap*(.55+pr*.45+(holdT>0?.15:0)));const alive=Z.filter(z=>!z.dead).length;
-  spawnT-=dt;if(spawnT<=0&&alive<cap){spawnT=(holdT>0?.6:.7)/(net.live?1:.75);const rr=Math.random();const type=(pr>.15&&rr<(.1+pr*.25)*DIFF.run)?'runner':(pr>.35&&rr>1-.07*DIFF.run)?'brute':'walker';
+function director(dt){advanceWave(dt);if(PL.ride&&!BON.active)return;if(BON.active&&BON.phase!=='run')return;const pr=progress();const cap=Math.round((BON.active?.7:1)*(car.id>=0?.6:1)*crowdScale()*DIFF.cap*(.55+pr*.45+(holdT>0?.15:0)));const alive=Z.filter(z=>!z.dead).length;
+  spawnT-=dt;if(spawnT<=0&&alive<cap){spawnT=(holdT>0?.6:.7)/(net.live?1:.75)*(car.id>=0?1.8:1);const rr=Math.random();const type=(pr>.15&&rr<(.1+pr*.25)*DIFF.run)?'runner':(pr>.35&&rr>1-.07*DIFF.run)?'brute':'walker';
     // most of them come from up ahead, between you and the extraction
     const ahead=holdT<=0&&Math.random()<.65?Math.atan2(END[1]-TGT.z,END[0]-TGT.x):null;trySpawn(ahead!=null?30:28,ahead!=null?58:60,Math.random()<.16?'imp':rr>.81&&rr<.90?'screamer':type,ahead);}
   hordeT-=dt;if(hordeT<=0&&state==='play'){hordeT=(BON.active?22:48)+Math.random()*20;const toEnd=Math.atan2(END[1]-TGT.z,END[0]-TGT.x);const n=Math.round(crowdScale()*DIFF.horde*(.7+pr*.6));beginWave();msg('HORDE INCOMING!',2.4);siren();
@@ -8019,11 +8042,11 @@ function guestTick(dt,inp){
 
 const saveOpt2=()=>{try{localStorage.setItem('wpu-opt2',JSON.stringify(OPT));}catch(e){}};
 const UPG={power:0,cool:0,sink:0,optics:0,torch:0,armour:0};let CRED=0;
-try{const u=JSON.parse(localStorage.getItem('wpu-upg')||'{}');Object.assign(UPG,u.u||{});CRED=u.c||0;}catch(e){}
-const saveUpg=()=>{try{localStorage.setItem('wpu-upg',JSON.stringify({u:UPG,c:CRED}));}catch(e){}};
+try{const u=JSON.parse(localStorage.getItem('wpu-upg')||'{}');Object.assign(UPG,u.u||{});CRED=u.c||0;if(u.c&&!u.v2){CRED=Math.round(CRED*2.5);localStorage.setItem('wpu-upg',JSON.stringify({u:UPG,c:CRED,v2:1}))}}catch(e){}
+const saveUpg=()=>{try{localStorage.setItem('wpu-upg',JSON.stringify({u:UPG,c:CRED,v2:1}));}catch(e){}};
 const UPG_DEF=[['power','Amplifier','More beam power: +25% damage a level.'],['cool','Cooling jacket','Heats up 18% slower a level.'],['sink','Heat sink','Cools and vents 30% faster a level.'],
   ['optics','Adaptive optics','The beam cuts through one more zombie a level.'],['torch','Torch','Brighter and further: for night missions.'],['armour','Hi-vis vest','+20 health a level.']];
-const UPG_COST=[80,170,290];
+const UPG_COST=[200,425,725];
 const SNACK_MAT=lam({map:canvasTex(256,128,(g,w,h)=>{g.fillStyle='#1f9a45';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle=(x/32)%2?'#2bb854':'#1a8a3c';g.fillRect(x,0,16,h);}g.fillStyle='rgba(8,40,18,.9)';g.fillRect(0,40,w,48);g.fillStyle='#ffffff';g.font='700 30px Barlow, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText("FRIAR TUCK'S",w/2,65);}),emissive:0x0a2a12});
 function applyTod(){hemi.color.setHex(0x8d8fb8);hemi.groundColor.setHex(0x2a2018);moon.color.setHex(0xb4c2ff);const night=OPT.tod==='night';const fog=night?0x040509:0x2b2530;scene.fog.color.setHex(fog);scene.background.setHex(fog);scene.fog.near=night?3:18;scene.fog.far=night?62:165;
   hemi.intensity=night?.07:.62;moon.intensity=night?.04:.42;
