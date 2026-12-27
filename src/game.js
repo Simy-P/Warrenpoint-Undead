@@ -853,7 +853,7 @@ function exitMotor(force=false){
  }
  if(!out&&!force){car.id=id;motorCells();msg('No room to exit here');return}
  ;[PL.x,PL.z]=out||snapWalk(p.x,p.z);
- PL.pitch=0;car.v=0;silenceEngine();if(car.mode===1)car.mode=0;DRIVE.hv=null;DRIVE.boost=0;DRIVE.slide=0;camera.fov=74;camera.updateProjectionMatrix();
+ PL.pitch=0;car.v=0;silenceEngine();if(car.mode){stopStream();car.mode=0;car.station=null}DRIVE.hv=null;DRIVE.boost=0;DRIVE.slide=0;camera.fov=74;camera.updateProjectionMatrix();
  updateFleet(PL.x,PL.z)
 }
 function toggleMotor(){
@@ -862,7 +862,7 @@ function toggleMotor(){
  const i=nearestMotor();if(i<0)return;
  const p=fleet[i];if(!car.changed.has(i))car.changed.set(i,{x:p.x,z:p.z,ry:p.ry});
  car.id=i;touch.run=false;car.v=0;PL.x=p.x;PL.z=p.z;PL.pitch=0;PL.yaw=p.ry+Math.PI;motorCells();
- if(!car.mode)car.mode=1;
+ if(!car.mode){audioInit();playStation(car.lastStation||0)}
  if(AU.ctx?.createOscillator){
   const c=AU.ctx,o=c.createOscillator(),v=c.createGain();o.type='triangle';o.frequency.value=44;v.gain.value=.065;o.connect(v);v.connect(AU.master);o.start();o.onended=()=>{o.disconnect();v.disconnect()};car.engine={o,v}
  }
@@ -951,35 +951,39 @@ function chaseCam(p){
  camera.position.set(0,3.25+.12*r,r);camera.rotation.set(-Math.atan2(2.85+.12*r,r+2.6),0,0);
  rig.updateMatrixWorld(true)
 }
-function stopStream(){if(car.live){car.live.pause();car.live.removeAttribute('src');car.live.load();car.live=null;musicSetVol()}}
-// Real internet radio. SomaFM (somafm.com) is listener-supported and ad-free; its Christmas channels run in the holiday season,
-// Doomed and Dark Zone all year. Christmas mode picks the Christmas set, otherwise the Halloween one. A station that is off air is skipped.
-const SOMA={xmas:[['Christmas Lounge','christmas'],['Xmas in Frisko','xmasinfrisko'],['Christmas Rocks!','xmasrocks'],["Jolly Ol' Soul",'jollysoul'],['Department Store Christmas','deptstore']],
- spooky:[['Doomed','doomed'],['Dark Zone','darkzone'],['Metal Detector','metal']]};
+function stopStream(){if(car.live){clearTimeout(car.live._t);car.live.onerror=null;car.live.pause();car.live.removeAttribute('src');car.live.load();car.live=null;musicSetVol()}}
+// The car radio plays real Christmas songs from internet radio, the same stations as the pub radio in Optical Lab VR.
+// It tunes in when you get in; Y moves to the next station, and after the last one turns it off. A station that
+// won't start within 7 seconds is skipped. Your own HTTPS stream (pasted in the menu) joins the end of the list.
+const XMAS_RADIO=[
+ {name:'90s90s Christmas',urls:['https://streams.90s90s.de/christmas/mp3-192/streams.90s90s.de/']},
+ {name:'SomaFM Christmas Lounge',urls:['https://ice1.somafm.com/christmas-128-mp3','https://ice2.somafm.com/christmas-128-mp3']},
+ {name:'SomaFM Xmas in Frisko',urls:['https://ice1.somafm.com/xmasinfrisko-128-mp3','https://ice2.somafm.com/xmasinfrisko-128-mp3']},
+ {name:'BOB! Christmas Rock',urls:['https://streams.radiobob.de/bob-christmas/mp3-128/streams.radiobob.de/']},
+ {name:'Christmas FM Classic',urls:['https://christmasfm.cdnstream1.com/2550_128.mp3']},
+ {name:'181.FM Christmas Blender',urls:['https://listen.181fm.com/181-xblender_128k.mp3']}];
 function stations(){
- const L=(festive?SOMA.xmas:SOMA.spooky).map(([n,id])=>({name:n,src:'SomaFM',urls:[2,4,1].map(k=>`https://ice${k}.somafm.com/${id}-128-mp3`)}));
- const u=$(festive?'noelUrl':'cryptUrl').value?.trim?.();if(u&&/^https:\/\//i.test(u))L.push({name:'Your stream',src:'',urls:[u]});
+ const L=XMAS_RADIO.slice();
+ for(const id of ['noelUrl','cryptUrl']){const u=$(id)?.value?.trim?.();if(u&&/^https:\/\//i.test(u)&&!L.some(s=>s.urls[0]===u))L.push({name:'Your stream',urls:[u]})}
  return L
 }
 function playStation(i,tries=0){
- const L=stations();if(!L.length||tries>=L.length){car.mode=1;msg('Internet radio unavailable · Point FM',1.8);return}
- i=i%L.length;const s=L[i];car.mode=2+i;car.station=s;car.liveSeason=festive;
+ const L=stations();if(tries>=L.length){stopStream();car.mode=0;car.station=null;msg('No radio signal here',1.6);return}
+ i=((i%L.length)+L.length)%L.length;const s=L[i];stopStream();car.mode=2+i;car.station=s;car.lastStation=i;
  let h=0;const a=car.live=new Audio();a.volume=.7;a.preload='none';
- const next=()=>{if(car.live!==a)return;if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(next);return}
-  stopStream();msg(s.name+' is off air · next station',1.4);playStation(i+1,tries+1)};
- a.onerror=next;a.src=s.urls[0];a.play().catch(next);
- msg((s.src?s.src+' · ':'')+s.name,1.6)
+ const skip=()=>{if(car.live!==a)return;clearTimeout(a._t);if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(()=>{});a._t=setTimeout(skip,7000);return}
+  msg(s.name+': no signal · next station',1.3);playStation(i+1,tries+1)};
+ a.onerror=skip;a.onplaying=()=>clearTimeout(a._t);a.src=s.urls[0];a.play().catch(()=>{});a._t=setTimeout(skip,7000);
+ msg('📻 '+s.name,1.8)
 }
 function tune(){
  if(state!=='play')return;
- stopStream();stopGig();audioInit();
- const n=stations().length,m=car.mode+1;
- if(m===1){car.mode=1;return}
- if(m>=2&&m<2+n){playStation(m-2);return}
- car.mode=0;car.station=null
+ stopGig();audioInit();
+ const n=stations().length,next=car.mode>=2?car.mode-1:0;
+ if(car.mode>=2&&next>=n){stopStream();car.mode=0;car.station=null;msg('Radio off',1);return}
+ playStation(next)
 }
 function fmTick(dt){
- if(car.live&&car.liveSeason!==festive){stopStream();car.mode=1}
  const k=+festive;
  const active=state==='play'&&!CURE.wave&&!N.dead;
  const d=car.mode?0:Math.hypot(PL.x-RLM.bandstand[0],PL.z-RLM.bandstand[1]);
