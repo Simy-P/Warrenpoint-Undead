@@ -241,7 +241,7 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 <div class="row"><button id="squadHost">Host co-op</button><button id="huntHost">Host Hunt</button><input id="squadKey" placeholder="Private code" aria-label="Squad code" autocomplete="off"><button id="squadJoin">Join</button><button id="squadExit">Leave</button></div><p id="squadStatus"></p></section>
 <h2>Graphics</h2><div class="row" id="gfx"></div>
 <h2>Nightfall</h2><p class="help">Follow the six chapters or choose an original escape. Walk straight into the 15 marked buildings. Enemies can follow you inside. In The Cure, walk to counters to collect parts, then stand beside the machine in the Square. Tap BUILD once per part or press E four times. Aim at the glowing core and hold FIRE to charge. Q places a barricade, F sets a shock trap. Cross beams in co-op. Get close to a fallen teammate to revive them.</p>
-<details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><p class="help">V to drive or exit. In a car, W/S drives and A/D steers; hold Space while steering to drift, and let go for a boost. A zombie is worth 5 points on foot and 1 if you run it over. In missions the engine attracts a horde. Dodge brutes and watch your car’s condition. Walk Warrenpoint stays peaceful. Internet radio starts in cars, and plays quietly in the background inside venues. With Christmas mode on it plays Christmas songs: SomaFM Christmas Lounge and Xmas in Frisko, BOB! Christmas Rock, Christmas FM Classic and 181.FM Christmas Blender. With it off it turns ghoulish: SomaFM Doomed and Dark Zone, plus Halloween stations found online. Y skips to the next station, and after the last one turns the radio off. You can add your own HTTPS stream below.</p><input class="fmInput" id="cryptUrl" type="url" placeholder="Halloween live stream URL"><input class="fmInput" id="noelUrl" type="url" placeholder="Christmas live stream URL"><div class="row" id="radioOpt" ></div></details>
+<details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><p class="help">V to drive or exit. In a car, W/S drives and A/D steers; hold Space while steering to drift, and let go for a boost. A zombie is worth 5 points on foot and 1 if you run it over. In missions the engine attracts a horde. Dodge brutes and watch your car’s condition. Walk Warrenpoint stays peaceful. Radio takes over in cars, even during hordes, and plays quietly in the background inside venues. Outside, the game soundtrack returns. With Christmas mode on it plays Christmas songs: SomaFM Jolly Ol’ Soul and Christmas Rocks!, SomaFM Christmas Lounge and Xmas in Frisko, BOB! Christmas Rock, Christmas FM Classic and 181.FM Christmas Blender. With it off it turns ghoulish: SomaFM Doomed and Dark Zone, plus Halloween stations found online. Y skips to the next station, and after the last one turns the radio off. You can add your own HTTPS stream below.</p><input class="fmInput" id="cryptUrl" type="url" placeholder="Halloween live stream URL"><input class="fmInput" id="noelUrl" type="url" placeholder="Christmas live stream URL"><div class="row" id="radioOpt" ></div></details>
 <style>
  #title .wrap{border:1px solid #496161;background:linear-gradient(145deg,#13232aed,#0c1019f7 48%);box-shadow:0 25px 100px #000b}
  #title .mis[aria-pressed=true]{background:#143a3a;border-color:#76f6d2;box-shadow:inset 4px 0 #7fffd7}
@@ -54311,11 +54311,13 @@ function chaseCam(p){
  camera.position.set(0,3.25+.12*r,r);camera.rotation.set(-Math.atan2(2.85+.12*r,r+2.6),0,0);
  rig.updateMatrixWorld(true)
 }
-function stopStream(){if(car.live){clearTimeout(car.live._t);car.live.onerror=null;car.live.pause();car.live.removeAttribute('src');car.live.load();car.live=null;musicSetVol()}}
+function stopStream(){if(car.live){car.live.onplaying=car.live.onwaiting=car.live.onpause=car.live.onended=null;clearTimeout(car.live._t);car.live.onerror=null;car.live.pause();car.live.removeAttribute('src');car.live.load();car.live=null;musicSetVol()}}
 // The car radio plays real Christmas songs from internet radio, the same stations as the pub radio in Optical Lab VR.
 // It tunes in when you get in; Y moves to the next station, and after the last one turns it off. A station that
 // won't start within 7 seconds is skipped. Your own HTTPS stream (pasted in the menu) joins the end of the list.
 const XMAS_RADIO=[
+ {name:'SomaFM Jolly Ol\' Soul',urls:['https://ice1.somafm.com/jollysoul-128-mp3','https://ice2.somafm.com/jollysoul-128-mp3']},
+ {name:'SomaFM Christmas Rocks!',urls:['https://ice1.somafm.com/xmasrocks-128-mp3','https://ice2.somafm.com/xmasrocks-128-mp3']},
  {name:'SomaFM Christmas Lounge',urls:['https://ice1.somafm.com/christmas-128-mp3','https://ice2.somafm.com/christmas-128-mp3']},
  {name:'SomaFM Xmas in Frisko',urls:['https://ice1.somafm.com/xmasinfrisko-128-mp3','https://ice2.somafm.com/xmasinfrisko-128-mp3']},
  {name:'BOB! Christmas Rock',urls:['https://streams.radiobob.de/bob-christmas/mp3-128/streams.radiobob.de/']},
@@ -54345,21 +54347,30 @@ function stations(){
 function playStation(i,tries=0){
  const L=stations();if(tries>=L.length){stopStream();car.mode=1;car.liveSeason=festive;car.station=null;msg('No signal · local FM',1.6);return}
  i=((i%L.length)+L.length)%L.length;const s=L[i];stopGig();stopStream();car.mode=2+i;car.station=s;car.lastStation=i;car.liveSeason=festive;
- let h=0;const a=car.live=new Audio();a.volume=car.autoRoom?0:.7;a.preload='none';
- const skip=()=>{if(car.live!==a)return;clearTimeout(a._t);if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(()=>{});a._t=setTimeout(skip,7000);return}
+ let h=0;const a=car.live=new Audio();a.volume=car.autoRoom?0:.84;a.preload='none';
+ const skip=()=>{if(car.live!==a)return;a._ready=false;clearTimeout(a._t);if(++h<s.urls.length){a.src=s.urls[h];a.play().catch(()=>{});a._t=setTimeout(skip,7000);return}
   msg(s.name+': no signal · next station',1.3);playStation(i+1,tries+1)};
- a.onerror=skip;a.onplaying=()=>{a._resume=false;clearTimeout(a._t)};a.src=s.urls[0];a.play().catch(()=>{});a._t=setTimeout(skip,7000);
+ a.onerror=a.onended=skip;
+ a.onwaiting=()=>{a._ready=false;clearTimeout(a._t);a._t=setTimeout(skip,7000)};
+ a.onpause=()=>{a._ready=false;clearTimeout(a._t)};
+ a.onplaying=()=>{a._ready=true;a._resume=false;clearTimeout(a._t)};a.src=s.urls[0];a.play().catch(()=>{});a._t=setTimeout(skip,7000);
  msg('📻 '+s.name,1.8)
 }
 function tune(){
- if(state!=='play')return;car.autoRoom=false;
+ if(state!=='play'||OPT.music===false)return;
+ if(car.id<0&&!car.room){msg('Radio available in cars and buildings',1.3);return}
  stopGig();audioInit();
  const n=stations().length,next=car.mode>=2?car.mode-1:0;
  if(car.mode>=2&&next>=n){stopStream();car.mode=0;car.station=null;msg('Radio off',1);return}
  playStation(next)
 }
 function fmTick(dt){
- // Automatic indoor stations are scoped to a visit. A portable radio stays portable.
+ // One mix decision per frame. Keep the score until the station actually plays.
+ let score=.55;
+ const enabled=OPT.music!==false;
+ if(!enabled&&car.mode){stopStream();stopGig();car.mode=0;car.station=null;car.room=null;car.autoRoom=false}
+ if(car.id>=0&&enabled&&car.muted&&state==='play'&&!car.mode)playStation(car.liveSeason===festive?car.lastStation||0:0);
+ car.muted=!enabled;
  if(state==='play'){
   const room=car.id<0&&!PL.ride&&!CURE.wave&&!N.dead&&OPT.music!==false
    ?(N.inside||roomAt(PL.x,PL.z)||(dinerRoof(PL.x,PL.z)?'friar':null)):null;
@@ -54379,20 +54390,20 @@ function fmTick(dt){
  const audible=active&&(car.mode||(!gig.angry&&d<38))&&OPT.music!==false;
  if(car.live){
   const amb=car.autoRoom,inside=amb&&car.room;
-  const vol=amb?(inside?(wave.active?.06:N.news>0?.08:.22):0):wave.active?.18:N.news>0?.24:.7;
+  const vol=amb?(inside?(wave.active?.07:N.news>0?.1:.24):0):N.news>0?.36:.84;
   const now=performance.now(),rdt=Math.min(.25,(now-(car.fadeAt||now))/1000);car.fadeAt=now;
   const cv=car.live.volume;if(Math.abs(cv-vol)>.003)car.live.volume=clamp(cv+Math.sign(vol-cv)*Math.min(Math.abs(vol-cv),rdt*(vol>cv?.09:.12)),0,1);
   if((!audible||amb&&!inside&&car.live.volume<.005&&car.ambOut>3)&&!car.live.paused)car.live.pause();
-  if(amb&&!inside&&car.live.paused){if(MU.bus)MU.bus.gain.setTargetAtTime(OPT.music===false?0:.55,AU.ctx.currentTime,.3);return}
+  if(amb){setScoreMix(inside&&car.live._ready?score*.35:score);if(!inside)return}
   if(audible&&car.live.paused&&!car.live._resume){
    const a=car.live;a._resume=true;a.play().then(()=>a._resume=false).catch(()=>{if(car.live===a&&state==='play')a.onerror?.()})
   }
-  if(MU.bus)MU.bus.gain.setTargetAtTime(audible?(wave.active?.69:amb?(inside?.2:.55):.015):OPT.music===false?0:.55,AU.ctx.currentTime,amb?.4:.12);
+  setScoreMix(audible&&car.live._ready?0:score);
   return
  }
  if(!audible||gig.feed?.k!==k)stopGig();
- const c=AU.ctx;if(!audible||!c||!AU.master)return;
- const buf=gig.cache[k];
+ const c=AU.ctx;if(!audible||!c||!AU.master){setScoreMix(score);return}
+ const buf=gig.cache[k];if(!buf?.duration)setScoreMix(score);
  if(!buf){gig.cache[k]=true;
   // Avoid the synchronous megabyte-sized Array.from conversion on the render thread.
   const bin=atob(broadcasts[k]),bytes=new Uint8Array(bin.length);
@@ -54402,14 +54413,15 @@ function fmTick(dt){
  const t=c.currentTime;
  if(!gig.feed){
   const src=c.createBufferSource(),out=c.createGain(),pan=c.createStereoPanner();
-  src.buffer=buf;src.loop=true;src.connect(out);out.connect(pan);pan.connect(AU.master);
+  src.buffer=buf;src.loop=true;out.gain.value=0;src.connect(out);out.connect(pan);pan.connect(AU.master);
   src.onended=()=>{src.disconnect();out.disconnect();pan.disconnect()};src.start(t);
   gig.feed={src,out,pan,k,began:t}
  }
  const v=gig.feed,g=clamp((38-d)/25,0,1);
  v.pan.pan.setTargetAtTime(car.mode?0:.72*((RLM.bandstand[0]-PL.x)*Math.cos(PL.yaw)-(RLM.bandstand[1]-PL.z)*Math.sin(PL.yaw))/Math.max(4,d),t,.1);
- v.out.gain.setTargetAtTime((wave.active||N.news>0?.16:.81)*g,t,.09);
- if(MU.bus)MU.bus.gain.setTargetAtTime(wave.active?.7:.55-.54*g,t,.15)
+ const localLevel=car.mode?.86:wave.active?.10:.27;
+ v.out.gain.setTargetAtTime((N.news>0?.36:1)*localLevel*g,t,.09);
+ setScoreMix(car.mode?0:score)
 }
 function dashTick(dt){
  const playing=state==='play'&&!renderer.xr.isPresenting;
@@ -54420,13 +54432,14 @@ function dashTick(dt){
  if((car.refresh-=dt)>0&&car.lastId===car.id&&car.lastState===state)return;
  car.refresh=.1;car.lastId=car.id;car.lastState=state;
  const drive=car.id>=0;
+ $('fmDial').hidden=!drive&&!car.room;
  $('tRun').textContent=drive?'BRAKE':'RUN';$('tFire').style.visibility=drive?'hidden':'';
  $('cross').style.visibility=drive?'hidden':'';
  $('dash').hidden=!playing||!!CURE.wave||!!PL.ride||!!N.dead;
  $('enterCar').hidden=!drive&&nearestMotor()<0;
  $('enterCar').textContent=drive?(Math.abs(car.v)>1.5?'Brake':'Exit')+' · '+Math.round(Math.abs(car.v)*2.237)+' mph'+(walkingTown?'':' · '+Math.ceil(100-(motorDamage.get(car.id)?.hp||0)*100/120)+'% body'):coarse?'Drive':'V · Drive';
  const k=+festive;
- $('fmDial').textContent=(coarse?'':'Y · ')+(car.mode>=2&&car.station?'LIVE · '+car.station.name:!car.mode?'Radio':(k?'Noel FM':'Crypt FM'));
+ $('fmDial').textContent=(coarse?'':'Y · ')+(car.mode>=2&&car.station?(car.live?._ready?'LIVE · ':'Tuning · ')+car.station.name:!car.mode?'Radio':(k?'Noel FM':'Crypt FM'));
  const v=gig.feed;
  if(v&&AU.ctx&&Number.isFinite(v.began)){
   const t=(AU.ctx.currentTime-v.began)%108;
@@ -54668,8 +54681,8 @@ function choirTick(active){
  const weights=groups.map(a=>1/(9+a.d*a.d)),sum=weights.reduce((a,b)=>a+b,0);
  const side=groups.reduce((s,a,i)=>s+weights[i]*((a.x-PL.x)*Math.cos(PL.yaw)-(a.z-PL.z)*Math.sin(PL.yaw))/Math.max(1,a.d),0)/sum;
  v.pan.pan.setTargetAtTime(.77*side,t,.075);
- v.out.gain.setTargetAtTime(.79*vol,t,.11);
- if(MU.bus)MU.bus.gain.setTargetAtTime(.55-.46*vol,t,.2);
+ v.out.gain.setTargetAtTime(.34*vol,t,.11);
+ // The playground is a local sound source. Leave the outdoor score alone.
  const pos=(t-v.began)%chorus.buffer.duration;
  for(const e of playground.kids)e.singing=pos>1.45&&!(pos>16.1&&pos<18.7||pos>24&&pos<26.6);
 }
@@ -57839,7 +57852,15 @@ const STORM=(()=>{const st={next:6+Math.random()*6,flash:0,seq:[],t:0,bolts:[],b
   return {update,strike,st};})();
 const dayFog=new THREE.Color(0xc0cbd2),_stc=new THREE.Color(),_stw=new THREE.Color(0x9aa6d8);
 function musicStart(){setTimeout(()=>rockLoad(),500);audioInit();if(!AU.ctx)return;musicInit();if(MU.on)return;loadCoast(AU.ctx);preloadWave(AU.ctx);MU.on=true;MU.next=0;MU.bar=0;MU.step=0;if(!MU.timer)MU.timer=setInterval(musicTick,90);}
-function musicSetVol(){if(MU.bus)MU.bus.gain.setTargetAtTime(OPT.music===false?0:.55,AU.ctx.currentTime,.2);}
+function setScoreMix(level){
+ const gain=MU.bus?.gain;
+ if(!gain||!AU.ctx)return;
+ const target=OPT.music===false?0:level;
+ if(MU.mixGain===gain&&MU.mixTarget===target)return;
+ MU.mixGain=gain;MU.mixTarget=target;
+ gain.setTargetAtTime(target,AU.ctx.currentTime,target===0?.065:.16)
+}
+function musicSetVol(){setScoreMix(car.live?._ready||car.mode===1&&gig.feed?0:.55)}
 function musicIntensity(dt){if(MU.dg&&MU.rock){MU.dg.gain.value=0;return;}let near=0;for(const z of Z){if(z.dead)continue;const d=Math.hypot(z.x-PL.x,z.z-PL.z);if(d<30)near+=1-d/30;}
   const want=state==='play'?clamp(near/5,0,1):0;MU.int+=(want-MU.int)*Math.min(1,dt*.6);if(MU.dg)MU.dg.gain.value=MU.coastFailed?.04:0;}
 function siren(){for(let k=0;k<3;k++)setTimeout(()=>{tone(520,760,.45,.08,'sawtooth');setTimeout(()=>tone(760,520,.45,.08,'sawtooth'),460);},k*920);}
