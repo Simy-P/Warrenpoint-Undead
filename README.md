@@ -9,6 +9,8 @@ They pulled something out of the lough this afternoon. Now the dead are walking 
 - **Buildings you can enter:** 15 marked ones, and the zombies can follow you inside
 - **The regulars:** groups of locals at their tables, chatting away until you interrupt them, and a live band playing a gig at the Municipal Park bandstand
 - **Driving:** press V to get in a car. W/S drives and A/D steers. Hold Space while steering to drift, then let go for a boost. Crash into zombies for roadkill points, with a combo for a streak (V gets you out)
+- **Headlights:** the car you drive lights the road, with glowing headlamps, soft beams in the rain and red tail lights that brighten when you brake
+- **A real sky:** the sun and moon sit where they really are over Warrenpoint today, from the town's latitude and longitude. In *Dusk to dawn* the sun sets in the south-west, the moon crosses the sky in its true phase, and the sun rises in the south-east. They stay put when you turn
 - **Car radio:** real Christmas songs from internet radio, playing as soon as you get in a car: 90s90s Christmas, SomaFM Christmas Lounge and Xmas in Frisko, BOB! Christmas Rock, Christmas FM Classic and 181.FM Christmas Blender. Y skips to the next station; a station with no signal is skipped
 - **The Cure, barricades (Q) and shock traps (F)**, plus revives in co-op, the lab's upgrades, the helicopter bonus round, Mr Toasty and a Christmas mode
 

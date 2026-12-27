@@ -3817,12 +3817,12 @@ view.addEventListener('webglcontextlost',event=>{
 view.addEventListener('webglcontextrestored',()=>{sizeGame();$('load').hidden=true});
 const hemi=new THREE.HemisphereLight(0x8d8fb8,0x2a2018,.62);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xb4c2ff,.42);moon.position.set(-120,200,90);scene.add(moon);
-let SKYU=null;const LAMPS=[],LITM=[];
+let SKYU=null,skyDome=null;const LAMPS=[],LITM=[];
 const torch=new THREE.SpotLight(0xfff0d0,9,48,.42,.55,1.3);torch.position.set(0,0,0);camera.add(torch);torch.target.position.set(0,0,-1);camera.add(torch.target);
 {const g=new THREE.SphereGeometry(500,24,12);const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{flash:{value:0},fdir:{value:new THREE.Vector3(0,.3,1)},top:{value:new THREE.Vector3(.07,.06,.13)},hor:{value:new THREE.Vector3(.55,.24,.18)},low:{value:new THREE.Vector3(.17,.145,.19)}},
   vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top;uniform vec3 hor;uniform vec3 low;uniform float flash;uniform vec3 fdir;varying vec3 v;void main(){float t=clamp(v.y*1.8,0.,1.);vec3 c=mix(hor,top,pow(t,.6));c=mix(low,c,smoothstep(-.05,.08,v.y));float k=max(dot(normalize(v),normalize(fdir)),0.);c+=vec3(.5,.56,.85)*flash*(.18+.9*pow(k,4.))*smoothstep(-.05,.1,v.y);gl_FragColor=vec4(c,1.);}'});SKYU=m.uniforms;
- const sky=new THREE.Mesh(g,m);sky.renderOrder=-1;rig.add(sky);}
+ const sky=new THREE.Mesh(g,m);sky.renderOrder=-1;sky.name='skydome';scene.add(sky);skyDome=sky;}
 
 // ================================================================ the town
 const world=new THREE.Group();scene.add(world);const CULL=[];
@@ -7167,6 +7167,7 @@ function drawHud(){$('arcadeTotal').textContent=ARCADE.total+' CR';const mp=$('m
   {const ax=BON.active?NPC.x:END[0],az=BON.active?NPC.z:END[1];const dx=ax-PL.x,dz=az-PL.z,fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw),rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);$('arrow').style.transform=`rotate(${Math.atan2(dx*rx+dz*rz,dx*fx+dz*fz)*180/Math.PI}deg)`;}
   orient();cureHud();$('vign').style.opacity=PL.hurtT>0?.85:PL.hp<PL.maxhp*.35?.35+Math.sin(T*6)*.15:0;}
 
+
 // ================================================================ main loop
 const clock=new THREE.Clock();let hudT=0,cullT=0;
 let MANUAL=null;
@@ -7201,7 +7202,7 @@ function frameBody(dt,inp){musicIntensity(dt);STORM.update(dt);voxUpdate();VRM.u
   if((hudT-=dt)<=0&&state!=='loading'){hudT=renderer.xr.isPresenting?.2:.1;if(!walkingTown&&state==='play'&&!renderer.xr.isPresenting)drawHud();if(renderer.xr.isPresenting)VRHUD.draw();}
   if(walkingTown&&!overview.hidden&&performance.now()>nextMapTime){nextMapTime=performance.now()+70;drawTownMap();}animateAwards(dt);actionDraw(dt);renderTeam(dt);
  if(CURE.wave||N.dead||N.monster||PL.ride){GUN.g.visible=false;if(CURE.wave)STREAM.update(.2,false,0)}
- dashTick(dt);listener();renderer.render(scene,camera);}
+ dashTick(dt);listener();skyTick();if(skyDome)skyDome.position.copy(SKY.position);headTick(dt);renderer.render(scene,camera);}
 
 
 // ================================================================ Halloween: jack-o'-lanterns on the pavements and windowsills, ghosts drifting over the rooftops, a big moon
@@ -7228,9 +7229,102 @@ function buildPumpkins(){const PU=[];const ok=(x,z)=>{const c=cellAt(x,z);return
   const glow=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,170,60,.9)');gr.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(gp,3));PGLOW=new THREE.Points(gg,new THREE.PointsMaterial({map:glow,size:1.7,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:true}));world.add(PGLOW);PUMP={body,face,stem,n};}
 function pumpkinsFlicker(){if(!PGLOW)return;PGLOW.material.opacity=.75+.18*Math.sin(T*13.1)+.12*Math.sin(T*7.3+1.7)+(Math.random()<.04?-.25:0);PGLOW.material.size=OPT.tod==='night'?2.2:1.7;}
-// the moon
-{const m=new THREE.Mesh(new THREE.CircleGeometry(16,32),new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false,transparent:true,opacity:.92,depthWrite:false}));m.position.set(-230,170,-360);m.lookAt(0,0,0);m.renderOrder=-1;rig.add(m);
-  const halo=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshBasicMaterial({color:0xff9a50,fog:false,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.copy(m.position).multiplyScalar(1.01);halo.lookAt(0,0,0);halo.renderOrder=-1;rig.add(halo);}
+// ================================================================ the sky: the sun and moon on a real celestial clock
+// Their places come from low-precision astronomy for Warrenpoint and today's date: the sun sets in the south-west and
+// rises in the south-east, and the moon crosses the sky in its true phase. The sky stays fixed when you turn; it follows
+// only where you stand. In "Dusk to dawn" the clock runs from sunset to sunrise over the mission's own dusk-night-dawn.
+const RAD=Math.PI/180,LAT=54.1,LON=-6.25;// Warrenpoint
+function astro(ms){const d=ms/86400000+2440587.5-2451545.0,d2=d+1.5;
+ const g=(357.529+.98560028*d)*RAD,q=280.459+.98564736*d,sl=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=(23.439-3.6e-7*d)*RAD;
+ const sra=Math.atan2(Math.cos(e)*Math.sin(sl),Math.cos(sl)),sdec=Math.asin(Math.sin(e)*Math.sin(sl));
+ const N=(125.1228-.0529538083*d2)*RAD,inc=5.1454*RAD,w=(318.0634+.1643573223*d2)*RAD,M=(115.3654+13.0649929509*d2)*RAD,ec=.0549;
+ let E=M+ec*Math.sin(M)*(1+ec*Math.cos(M));for(let k=0;k<3;k++)E=E-(E-ec*Math.sin(E)-M)/(1-ec*Math.cos(E));
+ const xv=Math.cos(E)-ec,yv=Math.sqrt(1-ec*ec)*Math.sin(E),v=Math.atan2(yv,xv),r=Math.hypot(xv,yv);
+ const xh=r*(Math.cos(N)*Math.cos(v+w)-Math.sin(N)*Math.sin(v+w)*Math.cos(inc)),yh=r*(Math.sin(N)*Math.cos(v+w)+Math.cos(N)*Math.sin(v+w)*Math.cos(inc)),zh=r*Math.sin(v+w)*Math.sin(inc);
+ let ml=Math.atan2(yh,xh);const mb=Math.atan2(zh,Math.hypot(xh,yh));
+ // the two largest perturbations (evection, variation) and the sun's pull, in longitude
+ const Ms=g,Lm=M+w+N,Dm=Lm-sl,F=Lm-N;ml+=(-1.274*Math.sin(M-2*Dm)+.658*Math.sin(2*Dm)-.186*Math.sin(Ms))*RAD;
+ const xe=Math.cos(ml)*Math.cos(mb),ye=Math.sin(ml)*Math.cos(mb)*Math.cos(e)-Math.sin(mb)*Math.sin(e),ze=Math.sin(ml)*Math.cos(mb)*Math.sin(e)+Math.sin(mb)*Math.cos(e);
+ const mra=Math.atan2(ye,xe),mdec=Math.asin(ze);
+ const lst=(280.46061837+360.98564736629*d+LON)*RAD,phi=LAT*RAD;
+ const hor=(ra,dec)=>{const H=lst-ra;const alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));const az=Math.atan2(-Math.sin(H),Math.tan(dec)*Math.cos(phi)-Math.sin(phi)*Math.cos(H));return {alt,az}};
+ let el=((ml-sl)/RAD%360+360)%360;
+ return {sun:hor(sra,sdec),moon:hor(mra,mdec),lit:(1-Math.cos(el*RAD))/2,waxing:el<180}}
+
+const SKY=new THREE.Group();scene.add(SKY);
+const SKYC={day:'',sunset:0,sunrise:0,noon:0,moonBest:0,clock:0,shown:0,phaseLit:-1};
+const moonTex=new THREE.CanvasTexture(document.createElement('canvas'));moonTex.image.width=moonTex.image.height=256;moonTex.colorSpace=THREE.SRGBColorSpace;
+function drawMoonPhase(k,waxing){
+ const c=moonTex.image.getContext('2d'),r=118,cx=128,cy=128;c.clearRect(0,0,256,256);
+ c.fillStyle='rgba(70,78,96,.32)';c.beginPath();c.arc(cx,cy,r,0,7);c.fill();// earthshine
+ c.save();c.beginPath();c.arc(cx,cy,r,-Math.PI/2,Math.PI/2,false);const rx=r*Math.abs(1-2*k);
+ if(k<.5)c.ellipse(cx,cy,rx,r,0,Math.PI/2,-Math.PI/2,true);else c.ellipse(cx,cy,rx,r,0,Math.PI/2,Math.PI*1.5,false);
+ c.closePath();c.clip();const gr=c.createRadialGradient(cx-30,cy-30,10,cx,cy,r);gr.addColorStop(0,'#fff6e2');gr.addColorStop(1,'#e8d6b0');c.fillStyle=gr;c.fillRect(0,0,256,256);
+ c.fillStyle='rgba(120,112,100,.28)';for(const [x,y,s] of [[100,90,26],[150,110,20],[120,150,30],[165,165,14],[85,140,12]]){c.beginPath();c.arc(x,y,s,0,7);c.fill()}
+ c.restore();if(!waxing){c.save();c.globalCompositeOperation='copy';c.translate(256,0);c.scale(-1,1);c.drawImage(moonTex.image,0,0);c.restore()}
+ moonTex.needsUpdate=true}
+const sunTex=canvasTex(128,128,(c,w,h)=>{const gr=c.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.3,'rgba(255,240,200,1)');gr.addColorStop(.36,'rgba(255,200,120,.55)');gr.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=gr;c.fillRect(0,0,w,h)});
+const haloTex=canvasTex(128,128,(c,w,h)=>{const gr=c.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,w,h)});
+const MOON=new THREE.Mesh(new THREE.PlaneGeometry(36,36),new THREE.MeshBasicMaterial({map:moonTex,transparent:true,fog:false,depthWrite:false}));MOON.renderOrder=-1;SKY.add(MOON);
+const MOONH=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshBasicMaterial({map:haloTex,color:0xffc890,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,fog:false,depthWrite:false}));MOONH.renderOrder=-1;SKY.add(MOONH);
+const SUNC=new THREE.Mesh(new THREE.CircleGeometry(9,32),new THREE.MeshBasicMaterial({color:0xfff2d0,transparent:true,fog:false,depthWrite:false}));SUNC.renderOrder=-1;SKY.add(SUNC);
+const SUN=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshBasicMaterial({map:sunTex,transparent:true,fog:false,depthWrite:false,blending:THREE.AdditiveBlending}));SUN.renderOrder=-1;SKY.add(SUN);
+const _sd=new THREE.Vector3(),_md=new THREE.Vector3(),_sp=new THREE.Vector3(),_ax=new THREE.Vector3(),_ay=new THREE.Vector3(),_cw=new THREE.Vector3();
+const skyDir=(o,v)=>v.set(Math.sin(o.az)*Math.cos(o.alt),Math.sin(o.alt),-Math.cos(o.az)*Math.cos(o.alt));
+function skyDay(){// today's sunset, the next sunrise, solar noon, and the hour the moon stands highest tonight
+ const now=new Date(),key=now.toISOString().slice(0,10);if(SKYC.day===key)return;SKYC.day=key;
+ const t0=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());let prev=astro(t0).sun.alt,best=-9,bestM=-9;
+ SKYC.sunset=t0+16*3.6e6;SKYC.sunrise=Infinity;SKYC.noon=t0+12*3.6e6;
+ for(let m=5;m<=48*60;m+=5){const t=t0+m*6e4,a=astro(t),s=a.sun.alt;
+  if(m<24*60&&s>best){best=s;SKYC.noon=t}
+  if(prev>=0&&s<0&&m<24*60+60)SKYC.sunset=t;if(prev<0&&s>=0&&t>SKYC.sunset)SKYC.sunrise=Math.min(SKYC.sunrise,t);prev=s}
+ if(!isFinite(SKYC.sunrise))SKYC.sunrise=SKYC.sunset+16*3.6e6;
+ for(let t=SKYC.sunset;t<SKYC.sunrise;t+=6e5){const a=astro(t).moon.alt;if(a>bestM){bestM=a;SKYC.moonBest=t}}}
+function skyClock(){
+ skyDay();const night=SKYC.sunrise-SKYC.sunset;
+ if(walkingTown)return SKYC.noon+30*6e4+T*3e4;// a bright afternoon
+ if(state==='play'||state==='paused'||state==='end'){
+  if(OPT.tod==='cycle')return SKYC.sunset+(T-20)*night/230;// dusk at 20 s, sunrise at 250 s, as the light does
+  if(OPT.tod==='night')return SKYC.moonBest-3.6e6+T*1.2e5;
+  return SKYC.sunset-20*6e4+T*6e4}
+ return SKYC.moonBest-2*3.6e6+performance.now()*30}
+function skyTick(){
+ camera.getWorldPosition(_cw);SKY.position.copy(_cw);
+ const a=astro(skyClock());skyDir(a.sun,_sd);skyDir(a.moon,_md);
+ const R=430;MOON.position.copy(_md).multiplyScalar(R);MOONH.position.copy(_md).multiplyScalar(R*1.01);SUN.position.copy(_sd).multiplyScalar(R*1.02);SUNC.position.copy(_sd).multiplyScalar(R*1.015);
+ for(const m of [MOON,MOONH,SUN,SUNC])m.lookAt(_cw);
+ // turn the moon so its lit edge faces the sun
+ _sp.copy(_sd).addScaledVector(_md,-_sd.dot(_md));if(_sp.lengthSq()>1e-6){MOON.updateMatrixWorld();_ax.setFromMatrixColumn(MOON.matrixWorld,0).normalize();_ay.setFromMatrixColumn(MOON.matrixWorld,1).normalize();MOON.rotateZ(Math.atan2(_sp.dot(_ay),_sp.dot(_ax)))}
+ const lit=Math.round(a.lit*50)/50;if(lit!==SKYC.phaseLit){SKYC.phaseLit=lit;drawMoonPhase(a.lit,true)}
+ const mUp=clamp((a.moon.alt/RAD+1.5)/3,0,1),sUp=clamp((a.sun.alt/RAD+1.5)/3,0,1);
+ MOON.visible=MOONH.visible=mUp>0;MOON.material.opacity=mUp*(a.sun.alt>0?.55:1);MOONH.material.opacity=.1*mUp*clamp(a.lit*1.3,0,1)*(a.sun.alt>0?.2:1);
+ SUN.visible=SUNC.visible=sUp>0;const low=clamp(a.sun.alt/RAD/12,0,1);SUN.material.color.setRGB(1,.7+.3*low,.45+.55*low);SUN.material.opacity=sUp;SUNC.material.color.setRGB(1,.78+.22*low,.55+.45*low);SUNC.material.opacity=sUp}
+// ---------------------------------------------------------------- headlights: the car you're driving lights the road
+// Two glowing headlamps with soft beams in the rain and fog, one spotlight on the road ahead, red tail lights that
+// brighten when you brake. The spotlight always exists (off when you're on foot) so turning it on never stalls a frame.
+const HEAD=(()=>{const g=new THREE.Group();g.matrixAutoUpdate=false;g.visible=false;world.add(g);
+ const lens=new THREE.MeshBasicMaterial({color:0xfff4d6}),tail=new THREE.MeshBasicMaterial({color:0x6a0c08});
+ const glow=new THREE.SpriteMaterial({map:haloTex,color:0xfff0c8,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.85});
+ const tglow=new THREE.SpriteMaterial({map:haloTex,color:0xff2a14,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.5});
+ const beamG=new THREE.ConeGeometry(2.6,14,20,1,true);beamG.translate(0,-7,0);beamG.rotateX(-Math.PI/2);
+ const beamM=new THREE.MeshBasicMaterial({map:haloTex,color:0xfff0c8,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const parts=[];for(const s of [-1,1]){
+  const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,.04),lens),gl=new THREE.Sprite(glow),b=new THREE.Mesh(beamG,beamM),t=new THREE.Mesh(new THREE.BoxGeometry(.26,.12,.04),tail),tg=new THREE.Sprite(tglow);
+  gl.scale.set(1.1,1.1,1);tg.scale.set(.55,.55,1);b.rotation.x=.08;g.add(l,gl,b,t,tg);parts.push({s,l,gl,b,t,tg})}
+ const spot=new THREE.SpotLight(0xfff0d0,0,52,.5,.55,1.1);scene.add(spot);scene.add(spot.target);
+ return {g,parts,spot,tail,tglow,kind:-1}})();
+function headTick(dt){
+ const p=car.id>=0?fleet[car.id]:null;const on=!!p&&state!=='menu';HEAD.g.visible=on;
+ if(!on){HEAD.spot.intensity=0;return}
+ if(HEAD.kind!==p.kind){HEAD.kind=p.kind;const L=[1.99,2.18,2.14,2.2][p.kind],W=[.87,.905,.94,.944][p.kind],belt=[.91,.89,1.035,1.06][p.kind];
+  for(const q of HEAD.parts){const x=q.s*(W-.22),y=belt-.16;q.l.position.set(x,y,L+.01);q.gl.position.set(x,y,L+.06);q.b.position.set(x,y,L+.05);q.t.position.set(q.s*(W-.16),belt-.06,-L-.01);q.tg.position.set(q.s*(W-.16),belt-.06,-L-.06)}
+  HEAD.L=L;HEAD.y=belt-.16}
+ HEAD.g.matrix.copy(p.pose);HEAD.g.matrixWorldNeedsUpdate=true;
+ const s=Math.sin(p.ry),c=Math.cos(p.ry),night=OPT.tod==='night'||(OPT.tod==='cycle'&&T>40&&T<240);
+ HEAD.spot.position.set(p.x+s*HEAD.L,p.y+HEAD.y+.25,p.z+c*HEAD.L);HEAD.spot.target.position.set(p.x+s*(HEAD.L+16),p.y,p.z+c*(HEAD.L+16));HEAD.spot.target.updateMatrixWorld();
+ HEAD.spot.intensity=walkingTown?6:night?70:38;
+ const braking=car.v>.5&&(keys.KeyS||keys.ArrowDown||keys.Space);HEAD.tail.color.setHex(braking?0xff2a14:0x6a0c08);HEAD.tglow.opacity=braking?.95:.4}
+
 // ghosts: white sheets with a wavy hem, glowing a little, drifting and bobbing; now and then one swoops at you. Zap them for bonus credits.
 const GHOST=(()=>{const prof=[new THREE.Vector2(0,1.18)];for(let k=1;k<=16;k++){const t=k/16;const y=1.18-t*1.18;const r=t<.36?.42*Math.sin(Math.acos(1-t/.36)):.42+(t-.36)*.2;prof.push(new THREE.Vector2(r,y));}
   const geo=new THREE.LatheGeometry(prof,18);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<.25){const a=Math.atan2(p.getZ(i),p.getX(i));p.setY(i,y+Math.sin(a*7)*.07*(1-y/.25));}}geo.computeVertexNormals();
