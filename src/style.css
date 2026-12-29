@@ -97,3 +97,19 @@ body.lefty #tFire{right:auto;left:26px}body.lefty #tRun{right:auto;left:132px}bo
 #credits .studio{font-family:"Special Elite",var(--body);font-size:20px;color:#efe6d2;margin:2px 0 16px}
 #credits dl{margin:0 0 14px;display:grid;gap:10px}#credits dt{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}#credits dd{margin:2px 0 0;font-size:15px}
 .mis:last-child{grid-column:1/-1}
+#dvdTitle{position:fixed;z-index:15;top:61%;left:50%;transform:translateX(-50%);background:#101627ed;color:#fff4ce;border-left:4px solid #ffc32e;padding:.55em .9em;font:bold clamp(12px,1.3vw,19px) Arial,sans-serif;letter-spacing:.05em;text-align:center;pointer-events:none}
+
+#title .maker,#intro .pres{font:18px 'Special Elite',system-ui;letter-spacing:.1em;color:#e8cda5;text-align:center;text-transform:none}
+#intro .pres,#intro .tagl,#intro .foot,#intro .alsovr{opacity:1;animation:none}
+#intro h1{opacity:1;animation:haunt 6s infinite}
+#intro .press{opacity:1;animation:pulse 1.6s infinite}
+#load{z-index:500;background:radial-gradient(ellipse at center,#192224,#080b10 72%);text-align:center}
+#townStatus{width:min(82vw,410px)}
+.studioName{font:clamp(20px,5vw,30px) "Special Elite",serif;color:#f1dfbf;letter-spacing:.055em}
+#townProgress{display:block;width:100%;margin:26px 0 11px;height:7px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#354344;accent-color:#7ee5c9}
+#townProgress::-webkit-progress-bar{background:#354344}
+#townProgress::-webkit-progress-value{background:#7ee5c9}
+#townProgress::-moz-progress-bar{background:#7ee5c9}
+.loadRow{display:flex;justify-content:space-between;color:#c1cdca;font:14px system-ui}
+#townPercent{color:#7ee5c9;font-variant-numeric:tabular-nums}
+#title button:disabled{opacity:.55;cursor:wait}

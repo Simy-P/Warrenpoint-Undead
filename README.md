@@ -28,8 +28,8 @@ Online play connects through public MQTT relays (`broker.emqx.io`, `broker.hivem
 | `src/boot.js` | WebGL check at start-up |
 | `src/game.js` | The game itself |
 | `src/vendor/three-r160.js` | three.js r160 (MIT licence), bundled |
-| `assets/audio/` | Music and sound: *Rotor Rumble*, the coast theme, the horde wave, the band's songs, the park chorus, the regulars' banter, radio, FX |
-| `assets/images/` | Pictures used inside the buildings (menus, boards, posters) |
+| `assets/audio/` | Music and sound: *Rotor Rumble*, the coast theme, the horde wave, the band's songs, the park chorus, the regulars' banter, the chip-shop call, the Point FM DJ links, radio, FX |
+| `assets/images/` | Pictures used inside the buildings (menus, boards, posters) and the cover sheet of invented films on the REWIND VIDEO shelves |
 | `assets/fonts/` | Creepster and Special Elite (SIL Open Font Licence) |
 | `assets/data/` | Map data: buildings and terrain |
 | `src/assets.json` | Which asset goes where in the page |

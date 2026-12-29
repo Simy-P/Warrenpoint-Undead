@@ -10,6 +10,10 @@
    "enc": "base64"
   },
   {
+   "file": "assets/images/rental-covers.jpg",
+   "enc": "base64"
+  },
+  {
    "file": "assets/data/city-buildings.b64",
    "enc": "text"
   },
@@ -59,6 +63,14 @@
   },
   {
    "file": "assets/audio/coast-theme.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/chip-shop-call.mp3",
+   "enc": "base64"
+  },
+  {
+   "file": "assets/audio/point-fm-links.mp3",
    "enc": "base64"
   },
   {
