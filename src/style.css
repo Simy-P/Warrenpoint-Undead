@@ -113,3 +113,8 @@ body.lefty #tFire{right:auto;left:26px}body.lefty #tRun{right:auto;left:132px}bo
 .loadRow{display:flex;justify-content:space-between;color:#c1cdca;font:14px system-ui}
 #townPercent{color:#7ee5c9;font-variant-numeric:tabular-nums}
 #title button:disabled{opacity:.55;cursor:wait}
+
+#lastLook{position:fixed;inset:0;z-index:100;overflow:hidden;touch-action:none;background:radial-gradient(ellipse,transparent 32%,#4205137d 80%,#040404e8)}
+#lastTint{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,#8aae6d17 10%,#10322b61 63%,#030f0eeb 99%)}
+#lastTitle{position:absolute;inset:0;display:grid;place-items:center;font:400 min(10vw,16vh,118px) 'Rubik Mono One',Impact,sans-serif;color:#ff684f;text-shadow:0 4px 0 #791b1c,0 0 36px #ce272754;opacity:0}
+#lastSkip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));background:#08141ad9;color:white;min-height:44px}

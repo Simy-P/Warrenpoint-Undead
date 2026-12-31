@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>Warrenpoint of No Return · The Square</title>
+<title>Warrenpoint of No Return · Church Street</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,7 +25,7 @@
   <div id="cross"></div><div id="vign"></div><div id="msg"></div>
   <canvas id="map" width="300" height="300"></canvas>
 </div>
-<div id="touch" hidden><div class="look" aria-label="Drag to look" id="tLook"></div><div class="stick" aria-label="Move" id="tStick"><span class="knob"></span></div><button id="tRun">RUN</button><button id="tFire">FIRE</button><button id="tJump" hidden>JUMP</button><button id="tPause">MENU</button></div>
+<div id="touch" hidden><div class="look" aria-label="Drag to look" id="tLook"></div><div class="stick" aria-label="Move" id="tStick"><span class="knob"></span></div><button id="tRun">RUN</button><button id="tFire">FIRE</button><button id="tJump" hidden>BOARD</button><button id="tPause">MENU</button></div>
 <div id="title" hidden><div class="wrap panel">
   <div class="maker">SimyP Productions</div><h1>WARRENPOINT <span>OF NO RETURN</span></h1>
   <p class="tag" style="color:#ff9a3a;font-weight:700;margin-bottom:6px">CHURCH STREET &nbsp; • &nbsp; 2009</p><p class="tag">They pulled something out of the lough this afternoon. Now the dead are walking up Church Street. Pick a route, keep your laser cool and get to the helicopter.</p>
@@ -106,6 +106,7 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 #duo button:disabled{opacity:.55;cursor:default}
 </style>
 <h2>Choose a mission · After Dark</h2><div class="missions" id="missions"></div>
+<h2>Level</h2><div id="diff"></div>  <div class="go"><button class="btn" id="bPlay" disabled>Loading the town…</button><button class="btn alt" id="bWalk" style="background:#1b665f;color:white">Walk Warrenpoint · Church Street</button><button class="btn alt" id="bVR" hidden>Play in VR</button><button class="btn alt" id="film" hidden>Watch intro</button><button class="btn" id="bCredits2" style="background:#3a2a24;color:#efe6d2">Credits</button><button class="btn alt" id="bBonus" style="background:#ff7a22">🚁 Play the bonus round</button></div>
 <section id="duo">
 <div class="onlineHead"><label><input id="christmas" type="checkbox"> ❄ Christmas mode</label>
 <button id="squadOpen">Squad · 2–4</button><button id="twoMode" aria-controls="playerLobby" aria-expanded="false">2 Player · Online</button></div>
@@ -143,11 +144,12 @@ body.touchui #hudTR{right:100px;line-height:1.2}
 <section id="squadBox" hidden><strong>Private squad · 2–4 people</strong>
 <p class="help">Choose a mission · After Dark, create a code and share it privately. Everyone with the code can join. In Hunt the first guest controls a monster. The host starts the game.</p>
 <div class="row"><button id="squadHost">Host co-op</button><button id="huntHost">Host Hunt</button><input id="squadKey" placeholder="Private code" aria-label="Squad code" autocomplete="off"><button id="squadJoin">Join</button><button id="squadExit">Leave</button></div><p id="squadStatus"></p></section>
-<h2>Graphics</h2><div class="row" id="gfx"></div>
-<div class="row" id="meterOpt"></div><div class="row" id="quipOpt"></div>
-<p class="help">Street Watch · Sound the horn with G or fire while driving. Follow amber SOS rings to trapped residents. Clear the rear of a stopped ambulance and stay close on foot for six seconds.</p>
+<details class="settings"><summary>Graphics, FPS &amp; speech</summary><h2>Graphics</h2><div class="row" id="gfx"></div>
+<div class="row" id="meterOpt"></div><div class="row" id="quipOpt"></div></details>
+<details><summary>Mission guide</summary>
+<p class="help">The Town Fights Back · Police cover the Square. Watch out for the stolen ambulance. Sound the horn with G or fire while driving. Follow amber SOS rings to trapped residents. Clear the rear of a stopped ambulance and stay close on foot for six seconds.</p>
 <h2>Nightfall</h2><p class="help">Follow the six chapters or choose an original escape. Walk straight into the 15 marked buildings. Enemies can follow you inside. In The Cure, walk to counters to collect parts, then stand beside the machine in the Square. Tap BUILD once per part or press E four times. Aim at the glowing core and hold FIRE to charge. Q places a barricade, F sets a shock trap. Cross beams in co-op. Get close to a fallen teammate to revive them.</p>
-<details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><p class="help">V to drive, ride as gunner or exit. C changes the driving view. E repairs a damaged car while on foot. In a car, W/S drives and A/D steers; hold Space while steering to drift, and let go for a boost. A zombie is worth 5 points on foot and 1 if you run it over. In missions the engine attracts a horde. Dodge brutes and watch your car’s condition. Walk Warrenpoint stays peaceful. Radio takes over in cars, even during hordes, and plays quietly in the background inside venues. Outside, the game soundtrack returns. With Christmas mode on it plays Christmas songs: SomaFM Jolly Ol’ Soul and Christmas Rocks!, SomaFM Christmas Lounge and Xmas in Frisko, BOB! Christmas Rock, Christmas FM Classic and 181.FM Christmas Blender. With it off it turns ghoulish: SomaFM Doomed and Dark Zone, plus Halloween stations found online. Y skips to the next station, and after the last one turns the radio off. You can add your own HTTPS stream below.</p><input class="fmInput" id="cryptUrl" type="url" placeholder="Halloween live stream URL"><input class="fmInput" id="noelUrl" type="url" placeholder="Christmas live stream URL"><div class="row" id="radioOpt" ></div></details>
+</details><details><summary>Radio &amp; scores</summary><div id="board"></div><button id="scoreLink">Join live score board</button><p class="help">Optional public board for players online now. Uses a random callsign and shares your best scores. Scores are unverified.</p><p class="help">V to drive, ride as gunner or exit. C changes the driving view. E repairs a damaged car while on foot. In a car, W/S drives and A/D steers; hold Space while steering to drift, and let go for a boost. A zombie is worth 5 points on foot and 1 if you run it over. In missions the engine attracts a horde. Dodge brutes and watch your car’s condition. Walk Warrenpoint stays peaceful. Radio takes over in cars, even during hordes, and plays quietly in the background inside venues. Outside, the game soundtrack returns. With Christmas mode on it plays Christmas songs: SomaFM Jolly Ol’ Soul and Christmas Rocks!, SomaFM Christmas Lounge and Xmas in Frisko, BOB! Christmas Rock, Christmas FM Classic and 181.FM Christmas Blender. With it off it turns ghoulish: SomaFM Doomed and Dark Zone, plus Halloween stations found online. Y skips to the next station, and after the last one turns the radio off. You can add your own HTTPS stream below.</p><input class="fmInput" id="cryptUrl" type="url" placeholder="Halloween live stream URL"><input class="fmInput" id="noelUrl" type="url" placeholder="Christmas live stream URL"><div class="row" id="radioOpt" ></div></details>
 <style>
  #title .wrap{border:1px solid #496161;background:linear-gradient(145deg,#13232aed,#0c1019f7 48%);box-shadow:0 25px 100px #000b}
  #title .mis[aria-pressed=true]{background:#143a3a;border-color:#76f6d2;box-shadow:inset 4px 0 #7fffd7}
@@ -160,25 +162,39 @@ body.touchui #hudTR{right:100px;line-height:1.2}
  #title details{margin-top:10px}#title summary{color:#b4edec;cursor:pointer}
  @media(max-width:550px){#title .missions{grid-template-columns:1fr}#bulletin{font-size:10px!important}}
  </style><details style="color:#f2d9a2;margin-bottom:12px"><summary>New controls · Survival and convoy</summary><p class="help">V enters or exits. C or Camera switches between chase view and the 3D driver’s seat. Brake hard to shake off attackers. Stop at red pumps for fuel. E repairs a nearby car with a kit. In co-op the host drives. Approach the stopped car and press V or tap Gunner to join and shoot.</p><p class="help">Last Light has no helicopter. Green packs heal and supply boards, amber packs replenish food and traps, blue packs repair cars and cool the laser. Enter a venue and press E or tap Fortify. Follow the arrow to survivors. Every dawn brings a harder night.</p></details>
-  <h2>Level</h2><div id="diff"></div>
-  <h2>Time of day</h2><div class="row" id="tod"></div>
+
+  <details class="settings"><summary>Controls, VR &amp; environment</summary><h2>Time of day</h2><div class="row" id="tod"></div>
   <h2>Movement</h2><div class="row" id="move"></div>
   <h2>Controls</h2><div class="row" id="hand"></div>
   <h2>VR</h2><div class="row" id="vrturn"></div><div class="row" id="vrhud" style="margin-top:8px"></div>
   <h2>Weather</h2><div class="row" id="storm"></div>
   <h2>Music</h2><div class="row" id="music"></div>
-  <h2 id="labH">The lab</h2><p class="help" style="margin:0 0 8px">Spend the credits you earn on missions on upgrades for the laser and yourself. They stay with you.</p><div class="lab" id="lab"></div>
-  <div class="go"><button class="btn" id="bPlay" disabled>Loading the town…</button><button class="btn alt" id="bWalk" style="background:#1b665f;color:white">Walk Warrenpoint · Church Street</button><button class="btn alt" id="bVR" hidden>Enter VR</button><button class="btn alt" id="film" hidden>Watch intro</button><button class="btn" id="bCredits2" style="background:#3a2a24;color:#efe6d2">Credits</button><button class="btn alt" id="bBonus" style="background:#ff7a22">🚁 Play the bonus round</button></div>
+  </details><details><summary id="labH">The lab</summary><p class="help" style="margin:0 0 8px">Spend the credits you earn on missions on upgrades for the laser and yourself. They stay with you.</p><div class="lab" id="lab"></div></details>
   <p class="help" id="help"></p>
 </div></div>
-<div id="dvdTitle" hidden></div>
+<style>
+#title .wrap .go{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:10px;background:none;padding:0}
+#title .go .btn,#title .seg,#title .mis{min-width:0;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:46px}
+#title .wrap details{padding:0 14px;border:1px solid #314652;border-radius:12px;background:#101922}
+#title .wrap summary{padding:14px 0;font-weight:700}
+#title .wrap details[open]{padding-bottom:16px}
+#title .settings .row{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin-top:8px}
+#title .wrap .lab{grid-template-columns:repeat(auto-fit,minmax(min(208px,100%),1fr))}
+#title #squadKey,#title .fmInput{max-width:100%;box-sizing:border-box}
+#intro #introVR{position:relative;z-index:3;margin-top:clamp(10px,3vh,28px);padding:14px 34px;font-size:20px;box-shadow:0 4px 24px #061419a8}
+#intro #introVR:not([hidden])+.press{margin-top:13px}
+#intro .alsovr{display:none}
+#intro #bulletin{bottom:58px!important}
+@media(max-height:650px){#intro #bulletin{display:none}#intro h1 .w1{font-size:min(11vw,14vh)!important}#intro h1 .w2{font-size:min(7vw,9vh)}}
+@media(max-height:420px){#intro .tagl,#intro .pres{display:none}#intro #introVR{padding:9px 28px}}
+</style><div id="dvdTitle" hidden></div>
 <div id="news" hidden role="status"></div><button id="act" hidden></button>
 <button type="button" id="buildCure" hidden><strong id="buildCount"></strong><span id="buildPart"></span></button><div id="nightTools" hidden><button id="bWall">Q · Wall</button><button id="bMine">F · Trap</button></div>
 <div id="intro" hidden><div id="bulletin" style="position:absolute;bottom:7%;font:600 14px system-ui;letter-spacing:.13em;color:#d9ffff;text-shadow:1px 2px 3px black"></div>
   <div class="pres">SimyP Productions</div>
   <h1><span class="w1"><span class="drip">WARRENPOINT<i style="left:8%;animation-delay:.3s"></i><i style="left:31%;animation-delay:2.1s"></i><i style="left:52%;animation-delay:1.2s"></i><i style="left:77%;animation-delay:3.3s"></i><i style="left:93%;animation-delay:.9s"></i></span></span><span class="w2">of No Return</span></h1>
   <p class="tagl">Come for the views, Run for your life!</p>
-  <div class="press" id="pressTxt">Click to start</div>
+  <button id="introVR" class="btn" hidden>Play in VR</button><div class="press" id="pressTxt">Click to start</div>
   <div class="alsovr">Also in VR <span>Meta Quest &amp; WebXR headsets</span></div><div class="foot"><span>© SimyP Productions</span><button class="linkbtn" id="bCredits1">Credits</button></div>
 </div>
 <div id="credits" hidden><div class="panel">
@@ -194,6 +210,7 @@ body.touchui #hudTR{right:100px;line-height:1.2}
   <p class="help" style="margin:0 0 14px">No residents of Warrenpoint were harmed in the making of this game. The same cannot be said for the zombies.</p>
   <button class="btn" id="bCreditsClose">Close</button>
 </div></div>
+<div id="lastLook" hidden><div id="lastTint"></div><div id="lastTitle">GAME OVER</div><button class="btn alt" id="lastSkip">Results</button></div>
 <div id="end" hidden><div class="panel"><div id="endK" style="color:var(--acc);letter-spacing:.14em;font-size:12px;text-transform:uppercase"></div><h2 id="endH"></h2><table id="endT"></table>
   <p id="endC" style="color:var(--acc);font-weight:700;margin:6px 0 0"></p><p id="endNext" style="margin:10px 0 0;font-family:Special Elite,Barlow,sans-serif;font-size:17px;color:#ffb36a" hidden></p><div class="go" style="justify-content:center"><button class="btn" id="bAgain">Try again</button><button class="btn alt" id="bLab">Upgrades</button><button class="btn alt" id="bMenu" style="background:#33394a">Missions</button></div></div></div>
 <div id="load">
